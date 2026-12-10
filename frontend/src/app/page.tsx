@@ -1,0 +1,721 @@
+﻿"use client";
+import { useState, useMemo, useEffect } from "react";
+import { MODEL_FIT_DB, GLOBAL_FALLBACK_IMG } from "@/data/models";
+import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
+import { calculateLandedCost, recommendSizeForModel, UserSpec } from "@/utils/calculators";
+import DealProductImage from "@/components/DealProductImage";
+
+export default function Home() {
+  const [activeNav, setActiveNav] = useState<"DASHBOARD" | "GUIDE">("DASHBOARD");
+  const [categoryTab, setCategoryTab] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sizeFilter, setSizeFilter] = useState("ALL");
+  const [maxPrice, setMaxPrice] = useState(500000);
+  const [exchangeRate] = useState(1435);
+
+  const [userSpec, setUserSpec] = useState<UserSpec>({
+    height: 175,
+    weight: 72,
+    fitPref: "REGULAR",
+    myChest: 56,
+    myLength: 68,
+    isActive: true
+  });
+
+  const [showSpecEditor, setShowSpecEditor] = useState(false);
+  const [simModalDeal, setSimModalDeal] = useState<(DealItem & { modelInfo?: any }) | null>(null);
+  const [proxyModalDeal, setProxyModalDeal] = useState<(DealItem & { calc: any }) | null>(null);
+  const [showTaxCalc, setShowTaxCalc] = useState(false);
+
+  const [calcCountry, setCalcCountry] = useState<"US" | "OTHER">("US");
+  const [calcPrice, setCalcPrice] = useState(185);
+  const [calcShipping, setCalcShipping] = useState(0);
+
+  const [alertModel, setAlertModel] = useState("클래식 레트로-X (23056)");
+  const [alertSize, setAlertSize] = useState("M");
+  const [alertTargetPrice, setAlertTargetPrice] = useState("220000");
+  const [alertContact, setAlertContact] = useState("");
+  const [alertSavedMsg, setAlertSavedMsg] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("traildeal_user_spec");
+      if (saved) setUserSpec(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("traildeal_user_spec", JSON.stringify(userSpec));
+    } catch {}
+  }, [userSpec]);
+
+  const filteredDeals = useMemo(() => {
+    return INITIAL_DEALS.map((deal) => {
+      const calc = calculateLandedCost(deal, exchangeRate);
+      const modelInfo = MODEL_FIT_DB[deal.styCode];
+      const recSize = userSpec.isActive ? recommendSizeForModel(userSpec, deal.styCode) : null;
+      return {
+        ...deal,
+        calc,
+        modelInfo,
+        recommendedSize: recSize,
+        isSizeMatch: Boolean(recSize && deal.size === recSize)
+      };
+    }).filter((item) => {
+      if (categoryTab === "NEW" && item.condition !== "NEW") return false;
+      if (categoryTab === "USED" && item.condition !== "USED") return false;
+      if (categoryTab === "DUTY_FREE" && !item.calc.isDutyFree) return false;
+      if (sizeFilter !== "ALL" && item.size !== sizeFilter) return false;
+      if (item.calc.totalKrw > maxPrice) return false;
+      if (searchQuery.trim() !== "") {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = item.title.toLowerCase().includes(q);
+        const matchModel = item.modelInfo?.name.toLowerCase().includes(q);
+        const matchSty = item.styCode.includes(q);
+        if (!matchTitle && !matchModel && !matchSty) return false;
+      }
+      return true;
+    });
+  }, [categoryTab, searchQuery, sizeFilter, maxPrice, exchangeRate, userSpec]);
+
+  const standaloneCalcResult = useMemo(() => {
+    return calculateLandedCost(
+      {
+        styCode: "23056",
+        originCountry: calcCountry,
+        priceForeign: Number(calcPrice) || 0,
+        localShipping: Number(calcShipping) || 0
+      },
+      exchangeRate
+    );
+  }, [calcCountry, calcPrice, calcShipping, exchangeRate]);
+
+  const handleAlertSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!alertContact.trim()) return;
+    setAlertSavedMsg(
+      `✅ [${alertModel} / ${alertSize} / ${Number(alertTargetPrice).toLocaleString()}원 이하] 실시간 알림이 등록되었습니다!`
+    );
+    setAlertContact("");
+    setTimeout(() => setAlertSavedMsg(""), 5000);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveNav("DASHBOARD")}>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-black text-slate-950 text-lg">
+              T
+            </div>
+            <div>
+              <span className="font-extrabold text-lg tracking-tight">TrailDeal</span>
+              <span className="ml-2 text-xs bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                파타고니아 글로벌 메타검색
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-sm">
+            <button
+              onClick={() => setActiveNav("DASHBOARD")}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                activeNav === "DASHBOARD" ? "bg-emerald-600 text-white" : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              실시간 핫딜·중고
+            </button>
+            <button
+              onClick={() => setActiveNav("GUIDE")}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                activeNav === "GUIDE" ? "bg-emerald-600 text-white" : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              사이즈·정품 STY 가이드
+            </button>
+            <button
+              onClick={() => setShowTaxCalc(!showTaxCalc)}
+              className="px-3 py-1.5 rounded-lg font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition"
+            >
+              🧮 관부가세 계산기
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-slate-800/90 border-t border-slate-700/80 text-xs">
+          <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3 text-slate-300">
+              <span>
+                기준 환율: <strong className="text-white">1 USD = {exchangeRate.toLocaleString()}원</strong>
+              </span>
+              <span className="hidden sm:inline text-slate-500">|</span>
+              <span className="hidden sm:inline">
+                미국 면세: <strong className="text-emerald-400">$200 이하</strong> · 유럽/일본:{" "}
+                <strong className="text-emerald-400">$150 이하</strong>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {userSpec.isActive ? (
+                <span className="bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 px-2.5 py-1 rounded-md">
+                  👤 내 체형: <strong>{userSpec.height}cm / {userSpec.weight}kg</strong> (
+                  {userSpec.fitPref === "SLIM" ? "정핏" : userSpec.fitPref === "OVER" ? "오버핏" : "세미오버"})
+                </span>
+              ) : (
+                <span className="text-slate-400">체형 추천 꺼짐</span>
+              )}
+              <button
+                onClick={() => setShowSpecEditor(!showSpecEditor)}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-md font-semibold transition"
+              >
+                {showSpecEditor ? "닫기" : "내 체형 설정"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {showSpecEditor && (
+        <div className="bg-indigo-950 text-white border-b border-indigo-800">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-bold text-base text-indigo-200">🎯 스마트 체형 사이즈 & 실측 비교 설정</h3>
+                <p className="text-xs text-indigo-300 mt-0.5">
+                  키/몸무게와 평소 입는 자켓 실측을 입력하면 모델별 핏 편차를 계산해 최적 사이즈를 자동 추천합니다.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={userSpec.isActive}
+                  onChange={(e) => setUserSpec({ ...userSpec, isActive: e.target.checked })}
+                />
+                <span>상품 카드에 추천 배지 표시</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 text-xs">
+              <div>
+                <label className="block text-indigo-300 mb-1">키 (cm)</label>
+                <input
+                  type="number"
+                  value={userSpec.height}
+                  onChange={(e) => setUserSpec({ ...userSpec, height: Number(e.target.value) })}
+                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-indigo-300 mb-1">몸무게 (kg)</label>
+                <input
+                  type="number"
+                  value={userSpec.weight}
+                  onChange={(e) => setUserSpec({ ...userSpec, weight: Number(e.target.value) })}
+                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-indigo-300 mb-1">선호 핏</label>
+                <select
+                  value={userSpec.fitPref}
+                  onChange={(e) => setUserSpec({ ...userSpec, fitPref: e.target.value as any })}
+                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
+                >
+                  <option value="SLIM">딱 맞는 정핏</option>
+                  <option value="REGULAR">적당한 세미오버</option>
+                  <option value="OVER">여유로운 오버핏</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-indigo-300 mb-1">내 옷 가슴단면 (cm)</label>
+                <input
+                  type="number"
+                  value={userSpec.myChest}
+                  onChange={(e) => setUserSpec({ ...userSpec, myChest: Number(e.target.value) })}
+                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-indigo-300 mb-1">내 옷 총장 (cm)</label>
+                <input
+                  type="number"
+                  value={userSpec.myLength}
+                  onChange={(e) => setUserSpec({ ...userSpec, myLength: Number(e.target.value) })}
+                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTaxCalc && (
+        <div className="bg-amber-50 border-b border-amber-200">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-amber-950 text-sm">🧮 해외 직구 관부가세 포함 실제 체감가 시뮬레이터</h3>
+              <button onClick={() => setShowTaxCalc(false)} className="text-xs text-amber-700 hover:underline">
+                닫기 ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end text-xs">
+              <div>
+                <label className="block text-amber-900 font-semibold mb-1">발송 국가 (면세 기준)</label>
+                <select
+                  value={calcCountry}
+                  onChange={(e) => setCalcCountry(e.target.value as any)}
+                  className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 font-medium"
+                >
+                  <option value="US">미국 발송 ($200 이하 면세)</option>
+                  <option value="OTHER">유럽 · 영국 · 일본 ($150 이하 면세)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-amber-900 font-semibold mb-1">해외 상품 가격 (USD)</label>
+                <input
+                  type="number"
+                  value={calcPrice}
+                  onChange={(e) => setCalcPrice(Number(e.target.value))}
+                  className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-amber-900 font-semibold mb-1">현지 배송비 (USD)</label>
+                <input
+                  type="number"
+                  value={calcShipping}
+                  onChange={(e) => setCalcShipping(Number(e.target.value))}
+                  className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 font-bold"
+                />
+              </div>
+              <div className="bg-white border border-amber-300 rounded-lg p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">최종 체감가:</span>
+                  <span className="font-extrabold text-base text-emerald-700">
+                    {standaloneCalcResult.totalKrw.toLocaleString()}원
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {standaloneCalcResult.isDutyFree
+                    ? "✅ 관세 0원 (배대지 배송비 18,000원 포함)"
+                    : `⚠️ 한도 초과 (관세 ${standaloneCalcResult.duty.toLocaleString()}원 + 부가세 ${standaloneCalcResult.vat.toLocaleString()}원 포함)`}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        {activeNav === "DASHBOARD" ? (
+          <>
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6">
+              <div className="flex flex-wrap gap-2 pb-4 border-b border-slate-100">
+                {[
+                  { id: "ALL", label: "전체 매물 (6)" },
+                  { id: "NEW", label: "✈️ 해외 직구 핫딜 (새제품)" },
+                  { id: "USED", label: "♻️ 국내외 S급 중고" },
+                  { id: "DUTY_FREE", label: "🎉 관부가세 0원 이하" }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setCategoryTab(tab.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                      categoryTab === tab.id
+                        ? "bg-slate-900 text-white shadow-sm"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">모델명 또는 STY 품번 검색</label>
+                  <input
+                    type="text"
+                    placeholder="예: 레트로X, 신칠라, 23056, 85240..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">사이즈 필터</label>
+                  <select
+                    value={sizeFilter}
+                    onChange={(e) => setSizeFilter(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white"
+                  >
+                    <option value="ALL">전체 사이즈 보기</option>
+                    <option value="XS">XS (한국 90)</option>
+                    <option value="S">S (한국 95~100)</option>
+                    <option value="M">M (한국 100~105)</option>
+                    <option value="L">L (한국 105~110)</option>
+                    <option value="XL">XL (한국 110+)</option>
+                  </select>
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+                    <span>최대 체감가 한도</span>
+                    <span className="text-emerald-700 font-bold">{maxPrice.toLocaleString()}원 이하</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="100000"
+                    max="500000"
+                    step="10000"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(Number(e.target.value))}
+                    className="w-full accent-emerald-600 mt-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
+              {filteredDeals.map((item) => {
+                const krSize = item.modelInfo?.measurements[item.size]?.kr || "표준";
+                return (
+                  <div
+                    key={item.id}
+                    className={`group bg-white rounded-2xl border p-4 flex flex-col justify-between transition hover:shadow-lg ${
+                      item.isSizeMatch ? "border-indigo-400 ring-2 ring-indigo-500/20" : "border-slate-200"
+                    }`}
+                  >
+                    <div>
+                      <DealProductImage deal={item} modelInfo={item.modelInfo} discountRate={item.calc.discountRate} />
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="font-bold text-slate-600">{item.platform}</span>
+                        <span className="text-[11px] text-slate-400">{item.postedAt}</span>
+                      </div>
+                      <div className="mb-2">
+                        <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold">
+                          <span>STY {item.styCode}</span>
+                          <span>·</span>
+                          <span>{item.modelInfo?.name}</span>
+                        </div>
+                        <h3 className="font-bold text-slate-900 text-sm mt-0.5 line-clamp-2 leading-snug">
+                          {item.title}
+                        </h3>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 my-3">
+                        <span className="bg-slate-100 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg">
+                          사이즈: {item.size} (한국 {krSize})
+                        </span>
+                        {item.isSizeMatch && (
+                          <span className="bg-indigo-600 text-white text-[11px] font-bold px-2 py-1 rounded-lg">
+                            ✨ 내 체형 추천!
+                          </span>
+                        )}
+                        <button
+                          onClick={() => setSimModalDeal(item)}
+                          className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold underline ml-auto"
+                        >
+                          실측 시뮬레이션
+                        </button>
+                      </div>
+
+                      <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 mb-3">
+                        <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                          <span>국내 정가 {item.modelInfo?.domesticPrice.toLocaleString()}원</span>
+                          <span
+                            className={`font-bold px-1.5 py-0.5 rounded ${
+                              item.calc.isDutyFree ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {item.calc.badgeText}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between mt-1">
+                          <div>
+                            <span className="text-xs text-slate-500 block">최종 체감가</span>
+                            <span className="text-xl font-black text-slate-900">
+                              {item.calc.totalKrw.toLocaleString()}원
+                            </span>
+                          </div>
+                          {item.calc.savedKrw > 0 && (
+                            <span className="text-xs font-extrabold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">
+                              약 {Math.round(item.calc.savedKrw / 10000)}만 원 절약
+                            </span>
+                          )}
+                        </div>
+                        {item.originCountry !== "KR" && item.priceForeign && (
+                          <div className="text-[11px] text-slate-400 mt-1">
+                            현지판매가: ${item.priceForeign.toFixed(2)} (배대지 배송비 포함)
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-center bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-xl transition"
+                      >
+                        최저가 직구 이동 ↗
+                      </a>
+                      <button
+                        onClick={() => setProxyModalDeal(item)}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition"
+                      >
+                        1분 구매대행 신청
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <section className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-md">
+              <div className="max-w-3xl">
+                <span className="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
+                  🔔 실시간 텔레그램 / 카톡 급매물 알리미
+                </span>
+                <h2 className="text-xl font-extrabold mt-2">
+                  원하는 모델·사이즈가 목표가 이하로 뜨면 즉시 알려드립니다
+                </h2>
+                <form onSubmit={handleAlertSubmit} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-4 text-xs">
+                  <select
+                    value={alertModel}
+                    onChange={(e) => setAlertModel(e.target.value)}
+                    className="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 text-white"
+                  >
+                    <option>클래식 레트로-X (23056)</option>
+                    <option>신칠라 스냅-티 (25450)</option>
+                    <option>토렌트쉘 3L 자켓 (85240)</option>
+                    <option>다운 스웨터 자켓 (84674)</option>
+                  </select>
+                  <select
+                    value={alertSize}
+                    onChange={(e) => setAlertSize(e.target.value)}
+                    className="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 text-white"
+                  >
+                    <option value="S">S (한국 95~100)</option>
+                    <option value="M">M (한국 100~105)</option>
+                    <option value="L">L (한국 105~110)</option>
+                    <option value="XL">XL (한국 110+)</option>
+                  </select>
+                  <input
+                    type="number"
+                    placeholder="목표 상한가 (원)"
+                    value={alertTargetPrice}
+                    onChange={(e) => setAlertTargetPrice(e.target.value)}
+                    className="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 text-white"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="텔레그램 ID 또는 이메일"
+                      value={alertContact}
+                      onChange={(e) => setAlertContact(e.target.value)}
+                      className="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-4 rounded-xl whitespace-nowrap transition"
+                    >
+                      등록
+                    </button>
+                  </div>
+                </form>
+                {alertSavedMsg && <p className="text-xs text-emerald-300 font-bold mt-2.5">{alertSavedMsg}</p>}
+              </div>
+            </section>
+          </>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-900">
+                📏 파타고니아 인기 모델별 실측 치수 및 정품 판별 가이드
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                해외 직구 및 중고 거래 전 내부 케어라벨의 5자리 STY 품번과 실측 치수를 반드시 확인하세요.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th className="p-3">대표 실물</th>
+                    <th className="p-3">STY 품번</th>
+                    <th className="p-3">모델명</th>
+                    <th className="p-3">핏 특징</th>
+                    <th className="p-3">S 실측 (가슴/총장)</th>
+                    <th className="p-3">M 실측 (가슴/총장)</th>
+                    <th className="p-3">L 실측 (가슴/총장)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {Object.entries(MODEL_FIT_DB).map(([sty, info]) => (
+                    <tr key={sty}>
+                      <td className="p-3">
+                        <img
+                          src={info.defaultImage}
+                          alt={info.name}
+                          className="w-12 h-12 rounded-lg object-cover border border-slate-200"
+                        />
+                      </td>
+                      <td className="p-3 font-bold text-emerald-700">{sty}</td>
+                      <td className="p-3 font-bold">{info.name}</td>
+                      <td className="p-3 text-slate-600">{info.fitType}</td>
+                      <td className="p-3">
+                        {info.measurements.S.chest}cm / {info.measurements.S.length}cm
+                      </td>
+                      <td className="p-3">
+                        {info.measurements.M.chest}cm / {info.measurements.M.length}cm
+                      </td>
+                      <td className="p-3">
+                        {info.measurements.L.chest}cm / {info.measurements.L.length}cm
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {simModalDeal && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+          onClick={() => setSimModalDeal(null)}
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <h3 className="font-extrabold text-base">📐 실측 치수 비교 시뮬레이터</h3>
+              <button onClick={() => setSimModalDeal(null)} className="text-slate-400 hover:text-slate-700">
+                ✕
+              </button>
+            </div>
+            {(() => {
+              const m = simModalDeal.modelInfo?.measurements[simModalDeal.size] || { chest: 57, length: 68 };
+              const diffChest = m.chest - userSpec.myChest;
+              const diffLength = m.length - userSpec.myLength;
+              return (
+                <div className="mt-4 space-y-4 text-xs">
+                  <div className="flex items-center gap-3 bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+                    <img
+                      src={simModalDeal.imageUrl || simModalDeal.modelInfo?.defaultImage || GLOBAL_FALLBACK_IMG}
+                      alt={simModalDeal.title}
+                      className="w-14 h-14 rounded-lg object-cover border border-indigo-200"
+                    />
+                    <div>
+                      <div className="font-bold text-indigo-950 text-sm">
+                        {simModalDeal.modelInfo?.name} ({simModalDeal.size})
+                      </div>
+                      <div className="text-indigo-700 mt-0.5">
+                        내 자켓(가슴 {userSpec.myChest}cm / 총장 {userSpec.myLength}cm) 비교
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex justify-between font-bold mb-1">
+                        <span>가슴단면: {m.chest}cm</span>
+                        <span className={diffChest >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                          {diffChest >= 0 ? `+${diffChest}cm 여유` : `${diffChest}cm 슬림`}
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div
+                          className="bg-emerald-500 h-full"
+                          style={{ width: `${Math.min(100, (m.chest / 75) * 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between font-bold mb-1">
+                        <span>총장 기장: {m.length}cm</span>
+                        <span className={diffLength >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                          {diffLength >= 0 ? `+${diffLength}cm 더 긺` : `${diffLength}cm 짧음`}
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div
+                          className="bg-indigo-500 h-full"
+                          style={{ width: `${Math.min(100, (m.length / 85) * 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSimModalDeal(null)}
+                    className="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl mt-2"
+                  >
+                    확인 완료
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {proxyModalDeal && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+          onClick={() => setProxyModalDeal(null)}
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <h3 className="font-extrabold text-base">🛒 1분 원클릭 구매대행 견적서</h3>
+              <button onClick={() => setProxyModalDeal(null)} className="text-slate-400 hover:text-slate-700">
+                ✕
+              </button>
+            </div>
+            {(() => {
+              const baseKrw = proxyModalDeal.calc.totalKrw;
+              const fee = Math.round(baseKrw * 0.12);
+              const finalProxyPrice = baseKrw + fee;
+              return (
+                <div className="mt-4 space-y-3 text-xs">
+                  <p className="font-bold text-sm text-slate-900">{proxyModalDeal.title}</p>
+                  <div className="bg-slate-50 p-3 rounded-xl space-y-1.5 border border-slate-200">
+                    <div className="flex justify-between">
+                      <span>상품가 + 국제배송비 + 관부가세:</span>
+                      <span>{baseKrw.toLocaleString()}원</span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>구매대행 수수료 (12%):</span>
+                      <span>+{fee.toLocaleString()}원</span>
+                    </div>
+                    <div className="border-t border-slate-200 pt-1.5 flex justify-between font-black text-sm text-slate-900">
+                      <span>최종 원화 결제금액:</span>
+                      <span>{finalProxyPrice.toLocaleString()}원</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      alert("구매대행 신청이 접수되었습니다! 카카오톡으로 결제 링크가 발송됩니다.");
+                      setProxyModalDeal(null);
+                    }}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl"
+                  >
+                    원화 간편결제 신청하기
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      <footer className="bg-slate-900 text-slate-400 text-[11px] py-6 px-4 mt-12">
+        <div className="max-w-6xl mx-auto space-y-2">
+          <p className="text-slate-300 font-semibold">TrailDeal — 독립 아웃도어 가격 비교 및 메타 검색 플랫폼</p>
+          <p>
+            본 서비스는 Patagonia, Inc. 및 입점 해외 리테일러와 공식 제휴하거나 승인받은 공식 스토어가 아닙니다. 본 사이트는 AvantLink, Impact, eBay Partner Network 등 어필리에이트 제휴 프로그램에 참여하고 있으며, 링크를 통해 구매 시 일정액의 제휴 커미션을 지급받을 수 있습니다.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
