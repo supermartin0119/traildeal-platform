@@ -39,8 +39,15 @@
 3. **수집기 점검 + 시드 스크립트** — 신규 키 포맷(sb_secret_…)·external_id upsert 호환, `backend/seed_test_deals.py`(Retro-X 23056, Torrentshell 85240, Baggies 57022 등 넣고 지우기).
 4. **어필리에이트 링크 빌더 모듈화** — 플랫폼별(eBay·Backcountry·REI…) 파라미터를 환경변수 유무에 따라 안전하게 조립.
 
-## 6. 진행 현황 (2026-12-11)
-- Task 1~4 코드 완료, 로컬 검증 완료 (미커밋·미배포).
-- Supabase에 적용 완료: deals GRANT(anon SELECT, service_role 쓰기), proxy_orders 테이블·RLS·GRANT.
-- 검증: 시드 8건 → 화면 표시·NEW/USED/면세/사이즈/예산/검색 필터·원화 계산(백엔드와 일치) 확인 후 삭제. 구매대행 API 접수 → anon 조회 차단·상태 조작 차단 확인 후 삭제.
-- 남은 일: eBay 키(Developers 승인) + EPN 캠페인 ID, 개인정보처리방침 [ ] 채우기, 텔레그램 알림 키(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID — Vercel 서버 환경변수), 커밋·배포.
+## 6. 진행 현황 (2026-12-11 종료 시점)
+- 라이브: https://traildeal-platform.vercel.app (main push = 배포). 마지막 커밋 efb2f96.
+- eBay Production 키 + 4시간마다 GitHub Actions 자동 수집 (`.github/workflows/collect-ebay.yml`). 10개 모델, 약 240건.
+- 모델 10개(`frontend/src/data/models.ts`, `backend/ebay_collector.py` TARGETS): 레트로-X, 스냅-T, 토렌트쉘 3L, 다운 스웨터, 나노 퍼프, 베터 스웨터, 피츠로이 다운 후디/재킷, 레트로 파일, R1 에어 풀집 후디. 국내 정가·품번·핏은 patagonia.co.kr 확인값.
+- 환율: Frankfurter v2 자동 (/api/fx, 수집기). 사이즈: 공식 남성 신체 사이즈표 + 몸 가슴둘레 입력. 비공식 실측표는 삭제.
+- 화면: 매물 보기 / 사이즈 가이드 / 관부가세 계산기. 구매대행·개인정보처리방침은 플래그로 꺼 둠.
+
+## 7. 다음 할 일 (2026-12-12~)
+1. **EPN(eBay Partner Network) 가입** — 사용자가 직접 가입(명의: 본인 vs 배우자 사업자 결정, 세무 상담 권장). 승인 후 캠페인 ID → `backend/.env` `EBAY_CAMPAIGN_ID` + GitHub Secret `EBAY_CAMPAIGN_ID` (Claude가 입력, 값 출력 금지).
+2. **다른 판매처 연결 검토** — 공식 피드/API만(스크래핑 금지). 후보: AvantLink·Impact 등 제휴 네트워크의 상품 피드(Backcountry, REI 등). 각 네트워크 가입·광고주 승인 조건, 피드 약관(가격 표시 갱신 주기 등)을 공식 문서로 먼저 확인. Moosejaw는 운영 여부 재확인 필요.
+3. 도메인 구매(사용자) 후 Vercel 연결.
+4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, Vercel `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1`, 텔레그램 키.
