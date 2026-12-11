@@ -2,8 +2,6 @@
 import { useState, useMemo, useEffect } from "react";
 import {
   MODEL_FIT_DB,
-  GLOBAL_FALLBACK_IMG,
-  ModelInfo,
   OFFICIAL_MENS_BODY_CHART,
   PRICE_CHECKED_AT,
   sizeForChest,
@@ -84,18 +82,12 @@ export default function Home() {
   }, []);
 
   const [userSpec, setUserSpec] = useState<UserSpec>({
-    height: 175,
-    weight: 72,
+    bodyChest: 0,
     fitPref: "REGULAR",
-    myChest: 56,
-    myLength: 68,
     isActive: true,
   });
 
   const [showSpecEditor, setShowSpecEditor] = useState(false);
-  const [simModalDeal, setSimModalDeal] = useState<
-    (DealItem & { modelInfo?: ModelInfo }) | null
-  >(null);
   const [proxyModalDeal, setProxyModalDeal] = useState<
     (DealItem & { calc: LandedCostResult }) | null
   >(null);
@@ -113,16 +105,16 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("traildeal_user_spec");
+      const saved = localStorage.getItem("traildeal_user_spec_v2");
       // 서버 렌더와 첫 화면을 맞추기 위해 마운트 후 localStorage에서 복원 (의도된 패턴)
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved) setUserSpec(JSON.parse(saved));
+      if (saved) setUserSpec((prev) => ({ ...prev, ...JSON.parse(saved) }));
     } catch {}
   }, []);
 
   useEffect(() => {
     try {
-      localStorage.setItem("traildeal_user_spec", JSON.stringify(userSpec));
+      localStorage.setItem("traildeal_user_spec_v2", JSON.stringify(userSpec));
     } catch {}
   }, [userSpec]);
 
@@ -276,22 +268,17 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-2">
-              {userSpec.isActive ? (
+              {userSpec.isActive && userSpec.bodyChest ? (
                 <span className="bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 px-2.5 py-1 rounded-md">
-                  👤 내 체형:{" "}
-                  <strong>
-                    {userSpec.height}cm / {userSpec.weight}kg
-                  </strong>{" "}
-                  (
-                  {userSpec.fitPref === "SLIM"
-                    ? "정핏"
-                    : userSpec.fitPref === "OVER"
-                      ? "오버핏"
-                      : "세미오버"}
-                  )
+                  👤 가슴둘레 <strong>{userSpec.bodyChest}cm</strong>
+                  {userSpec.fitPref === "OVER" ? " (오버핏)" : ""}
                 </span>
               ) : (
-                <span className="text-slate-400">체형 추천 꺼짐</span>
+                <span className="text-slate-400">
+                  {userSpec.isActive
+                    ? "가슴둘레를 넣으면 사이즈 추천"
+                    : "사이즈 추천 꺼짐"}
+                </span>
               )}
               <button
                 onClick={() => setShowSpecEditor(!showSpecEditor)}
@@ -310,11 +297,11 @@ export default function Home() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h3 className="font-bold text-base text-indigo-200">
-                  🎯 스마트 체형 사이즈 & 실측 비교 설정
+                  🎯 내 사이즈 추천 설정
                 </h3>
                 <p className="text-xs text-indigo-300 mt-0.5">
-                  키/몸무게와 평소 입는 자켓 실측을 입력하면 모델별 핏 편차를
-                  계산해 최적 사이즈를 자동 추천합니다.
+                  몸의 가슴둘레를 넣으면 파타고니아 공식 사이즈표로 매물마다
+                  맞는 사이즈를 표시합니다.
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs cursor-pointer">
@@ -329,27 +316,21 @@ export default function Home() {
               </label>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 text-xs">
-              <div>
-                <label className="block text-indigo-300 mb-1">키 (cm)</label>
-                <input
-                  type="number"
-                  value={userSpec.height}
-                  onChange={(e) =>
-                    setUserSpec({ ...userSpec, height: Number(e.target.value) })
-                  }
-                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
-                />
-              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 text-xs">
               <div>
                 <label className="block text-indigo-300 mb-1">
-                  몸무게 (kg)
+                  몸 가슴둘레 (cm)
                 </label>
                 <input
                   type="number"
-                  value={userSpec.weight}
+                  inputMode="numeric"
+                  placeholder="예: 100"
+                  value={userSpec.bodyChest || ""}
                   onChange={(e) =>
-                    setUserSpec({ ...userSpec, weight: Number(e.target.value) })
+                    setUserSpec({
+                      ...userSpec,
+                      bodyChest: Number(e.target.value),
+                    })
                   }
                   className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
                 />
@@ -357,7 +338,7 @@ export default function Home() {
               <div>
                 <label className="block text-indigo-300 mb-1">선호 핏</label>
                 <select
-                  value={userSpec.fitPref}
+                  value={userSpec.fitPref === "OVER" ? "OVER" : "REGULAR"}
                   onChange={(e) =>
                     setUserSpec({
                       ...userSpec,
@@ -366,42 +347,18 @@ export default function Home() {
                   }
                   className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
                 >
-                  <option value="SLIM">딱 맞는 정핏</option>
-                  <option value="REGULAR">적당한 세미오버</option>
-                  <option value="OVER">여유로운 오버핏</option>
+                  <option value="REGULAR">공식 사이즈 그대로</option>
+                  <option value="OVER">오버핏 (한 치수 크게)</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-indigo-300 mb-1">
-                  내 옷 가슴단면 (cm)
-                </label>
-                <input
-                  type="number"
-                  value={userSpec.myChest}
-                  onChange={(e) =>
-                    setUserSpec({
-                      ...userSpec,
-                      myChest: Number(e.target.value),
-                    })
-                  }
-                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
-                />
-              </div>
-              <div>
-                <label className="block text-indigo-300 mb-1">
-                  내 옷 총장 (cm)
-                </label>
-                <input
-                  type="number"
-                  value={userSpec.myLength}
-                  onChange={(e) =>
-                    setUserSpec({
-                      ...userSpec,
-                      myLength: Number(e.target.value),
-                    })
-                  }
-                  className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
-                />
+              <div className="col-span-2 self-end text-indigo-300">
+                가슴둘레는 옷이 아니라 몸을, 겨드랑이 아래 가장 넓은 곳을 한
+                바퀴 잽니다.
+                {sizeForChest(userSpec.bodyChest) && (
+                  <span className="block text-white font-bold mt-1">
+                    공식 사이즈표 기준: {sizeForChest(userSpec.bodyChest)}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -577,12 +534,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
               {filteredDeals.map((item) => {
-                const krSize =
-                  item.modelInfo?.measurements[item.size]?.kr ||
-                  SIZE_KR_LABEL[item.size];
-                const hasMeasurements = Boolean(
-                  item.modelInfo?.measurements[item.size],
-                );
+                const krSize = SIZE_KR_LABEL[item.size];
                 return (
                   <div
                     key={item.id}
@@ -633,14 +585,6 @@ export default function Home() {
                           <span className="bg-indigo-600 text-white text-[11px] font-bold px-2 py-1 rounded-lg">
                             ✨ 내 체형 추천!
                           </span>
-                        )}
-                        {hasMeasurements && (
-                          <button
-                            onClick={() => setSimModalDeal(item)}
-                            className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold underline ml-auto"
-                          >
-                            실측 시뮬레이션
-                          </button>
                         )}
                       </div>
 
@@ -988,117 +932,6 @@ export default function Home() {
           </div>
         )}
       </main>
-
-      {simModalDeal && (
-        <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-          onClick={() => setSimModalDeal(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-base">
-                📐 실측 치수 비교 (비공식 참고치)
-              </h3>
-              <button
-                onClick={() => setSimModalDeal(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            {(() => {
-              const m = simModalDeal.modelInfo?.measurements[
-                simModalDeal.size
-              ] || { chest: 57, length: 68 };
-              const diffChest = m.chest - userSpec.myChest;
-              const diffLength = m.length - userSpec.myLength;
-              return (
-                <div className="mt-4 space-y-4 text-xs">
-                  <div className="flex items-center gap-3 bg-indigo-50 p-3 rounded-xl border border-indigo-100">
-                    <img
-                      src={
-                        simModalDeal.imageUrl ||
-                        simModalDeal.modelInfo?.defaultImage ||
-                        GLOBAL_FALLBACK_IMG
-                      }
-                      alt={simModalDeal.title}
-                      className="w-14 h-14 rounded-lg object-cover border border-indigo-200"
-                    />
-                    <div>
-                      <div className="font-bold text-indigo-950 text-sm">
-                        {simModalDeal.modelInfo?.name} ({simModalDeal.size})
-                      </div>
-                      <div className="text-indigo-700 mt-0.5">
-                        내 자켓(가슴 {userSpec.myChest}cm / 총장{" "}
-                        {userSpec.myLength}cm) 비교
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="flex justify-between font-bold mb-1">
-                        <span>가슴단면: {m.chest}cm</span>
-                        <span
-                          className={
-                            diffChest >= 0
-                              ? "text-emerald-600"
-                              : "text-rose-600"
-                          }
-                        >
-                          {diffChest >= 0
-                            ? `+${diffChest}cm 여유`
-                            : `${diffChest}cm 슬림`}
-                        </span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-                        <div
-                          className="bg-emerald-500 h-full"
-                          style={{
-                            width: `${Math.min(100, (m.chest / 75) * 100)}%`,
-                          }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between font-bold mb-1">
-                        <span>총장 기장: {m.length}cm</span>
-                        <span
-                          className={
-                            diffLength >= 0
-                              ? "text-emerald-600"
-                              : "text-rose-600"
-                          }
-                        >
-                          {diffLength >= 0
-                            ? `+${diffLength}cm 더 긺`
-                            : `${diffLength}cm 짧음`}
-                        </span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-                        <div
-                          className="bg-indigo-500 h-full"
-                          style={{
-                            width: `${Math.min(100, (m.length / 85) * 100)}%`,
-                          }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSimModalDeal(null)}
-                    className="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl mt-2"
-                  >
-                    확인 완료
-                  </button>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-      )}
 
       {PROXY_ORDERS_ENABLED && proxyModalDeal && (
         <ProxyOrderModal

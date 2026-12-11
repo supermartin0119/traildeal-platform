@@ -1,11 +1,13 @@
-﻿import { MODEL_FIT_DB } from "@/data/models";
+﻿import {
+  MODEL_FIT_DB,
+  OFFICIAL_MENS_BODY_CHART,
+  sizeForChest,
+} from "@/data/models";
 
 export interface UserSpec {
-  height: number;
-  weight: number;
+  /** 몸의 가슴둘레 (cm). 0 이면 미입력 */
+  bodyChest: number;
   fitPref: "SLIM" | "REGULAR" | "OVER";
-  myChest: number;
-  myLength: number;
   isActive: boolean;
 }
 
@@ -31,13 +33,16 @@ export function calculateLandedCost(
     localShipping?: number;
     priceKrwDirect?: number;
   },
-  exchangeRate = 1435
+  exchangeRate = 1435,
 ): LandedCostResult {
   // 국내 정가를 모르는 모델은 할인율·절약액을 0으로 (임의 기준가로 부풀리지 않음)
   const domesticPrice = MODEL_FIT_DB[deal.styCode]?.domesticPrice ?? 0;
   const discountOf = (total: number) =>
-    domesticPrice > 0 ? Math.round(((domesticPrice - total) / domesticPrice) * 100) : 0;
-  const savedOf = (total: number) => (domesticPrice > 0 ? domesticPrice - total : 0);
+    domesticPrice > 0
+      ? Math.round(((domesticPrice - total) / domesticPrice) * 100)
+      : 0;
+  const savedOf = (total: number) =>
+    domesticPrice > 0 ? domesticPrice - total : 0;
 
   if (deal.originCountry === "KR") {
     const total = (deal.priceKrwDirect || 0) + KR_DOMESTIC_SHIPPING_KRW;
@@ -49,7 +54,7 @@ export function calculateLandedCost(
       intlShipping: KR_DOMESTIC_SHIPPING_KRW,
       discountRate: discountOf(total),
       savedKrw: savedOf(total),
-      badgeText: "국내 직거래 (관세 없음)"
+      badgeText: "국내 직거래 (관세 없음)",
     };
   }
 
@@ -68,7 +73,7 @@ export function calculateLandedCost(
       intlShipping,
       discountRate: discountOf(total),
       savedKrw: savedOf(total),
-      badgeText: "관부가세 0원 핫딜"
+      badgeText: "관부가세 0원 핫딜",
     };
   } else {
     const taxableBase = totalForeign * exchangeRate + 18000;
@@ -84,28 +89,26 @@ export function calculateLandedCost(
       intlShipping,
       discountRate: discountOf(total),
       savedKrw: savedOf(total),
-      badgeText: `관부가세 약 ${totalTax.toLocaleString()}원 포함`
+      badgeText: `관부가세 약 ${totalTax.toLocaleString()}원 포함`,
     };
   }
 }
 
-export function recommendSizeForModel(userSpec: UserSpec, styCode: string): string | null {
-  if (!userSpec || !userSpec.height || !userSpec.weight) return null;
-  const { height, weight, fitPref } = userSpec;
-  const model = MODEL_FIT_DB[styCode];
-  // 실측표가 없는 모델은 추천하지 않는다 (근거 없는 추천 방지)
-  if (!model || Object.keys(model.measurements).length === 0) return null;
-  const fitOffset = model.fitOffset;
-
-  let baseScore = 2.0;
-  if (height < 166 && weight < 60) baseScore = 0.2;
-  else if (height < 172 && weight < 67) baseScore = 1.0;
-  else if (height < 178 && weight < 76) baseScore = 2.0;
-  else if (height < 184 && weight < 86) baseScore = 3.0;
-  else baseScore = 3.8;
-
-  const prefOffset = fitPref === "SLIM" ? -0.4 : fitPref === "OVER" ? 0.5 : 0;
-  const finalScore = Math.max(0, Math.min(4, Math.round(baseScore + fitOffset + prefOffset)));
-
-  return ["XS", "S", "M", "L", "XL"][finalScore];
+/**
+ * 공식 남성 신체 사이즈표(가슴둘레)로 사이즈 추천. 지어낸 보정 없이:
+ * - 기본: 가슴둘레가 들어가는 가장 작은 공식 사이즈
+ * - 오버핏 선호: 한 치수 크게
+ */
+export function recommendSizeForModel(
+  userSpec: UserSpec,
+  styCode: string,
+): string | null {
+  if (!userSpec?.bodyChest || !MODEL_FIT_DB[styCode]) return null;
+  const base = sizeForChest(userSpec.bodyChest);
+  const order = OFFICIAL_MENS_BODY_CHART.map((r) => r.size);
+  const idx = base ? order.indexOf(base) : -1;
+  if (idx < 0) return null;
+  const finalIdx =
+    userSpec.fitPref === "OVER" ? Math.min(order.length - 1, idx + 1) : idx;
+  return order[finalIdx];
 }
