@@ -53,6 +53,22 @@ TARGETS = [
      "exclude": ["VEST", "PULLOVER", "1/4", "QUARTER", "HOODY", "HOODIE", "REVERSIBLE", "DOWN", "SHEARLING"],
      "sty_family": ["25528"],
      "kr_name": "베터 스웨터 재킷"},
+    {"query": "Patagonia Fitz Roy Down Hoody", "must": ["FITZ", "DOWN", "HOOD"], "sty": "85501",
+     "exclude": ["VEST", "PARKA", "TROUT", "NANO", "R1", "TEE", "SHIRT", "HAT", "BEANIE"],
+     "sty_family": ["85501"], "max_usd": 600,
+     "kr_name": "피츠로이 다운 후디"},
+    {"query": "Patagonia Fitz Roy Down Jacket", "must": ["FITZ", "DOWN", "JACKET"], "sty": "84587",
+     "exclude": ["VEST", "PARKA", "HOODY", "HOODIE", "HOODED", "HOOD", "TROUT", "TEE", "SHIRT", "VINTAGE"],
+     "sty_family": ["84587"], "max_usd": 600,
+     "kr_name": "피츠로이 다운 재킷"},
+    {"query": "Patagonia Retro Pile Jacket", "must": ["RETRO", "PILE"], "sty": "22802",
+     "exclude": ["VEST", "PULLOVER", "HOODY", "HOODIE", "1/4", "SNAP", "RETRO-X", "RETRO X"],
+     "sty_family": ["22802"],
+     "kr_name": "레트로 파일 재킷"},
+    {"query": "Patagonia R1 Air Full Zip Hoody", "must": ["R1", "AIR"], "sty": "40256",
+     "exclude": ["VEST", "CREW", "1/4", "QUARTER", "PULLOVER", "TECHFACE", "TRUCKER"],
+     "sty_family": ["40256"],
+     "kr_name": "R1 에어 풀집 후디"},
 ]
 
 
@@ -117,7 +133,7 @@ def collect():
         res = requests.get(SEARCH_URL, headers=headers, timeout=15, params={
             "q": t["query"],
             "limit": 50,
-            "filter": "buyingOptions:{FIXED_PRICE},price:[40..400],priceCurrency:USD,itemLocationCountry:US",
+            "filter": f"buyingOptions:{{FIXED_PRICE}},price:[40..{t.get('max_usd', 400)}],priceCurrency:USD,itemLocationCountry:US",
         })
         if res.status_code != 200:
             print(f"  [{t['sty']}] 검색 실패 HTTP {res.status_code}: {res.text[:200]}")
@@ -135,7 +151,9 @@ def collect():
             if any(re.search(rf"\b{re.escape(w)}\b", title_u) for w in t.get("exclude", [])):
                 skipped["다른 제품"] += 1
                 continue
-            other_sty = [n for n in re.findall(r"\b(\d{5})\b", title_u) if n not in t.get("sty_family", [t["sty"]])]
+            # "84585FA14" 같은 품번+시즌 표기도 품번으로 본다
+            other_sty = [n for n in re.findall(r"\b(\d{5})(?:[A-Z]{2,4}\d{0,2})?\b", title_u)
+                         if n not in t.get("sty_family", [t["sty"]])]
             if other_sty:
                 skipped["다른 STY"] += 1
                 continue
