@@ -48,7 +48,7 @@ export default function DealProductImage({ deal, modelInfo, discountRate }: Prop
       )}
       {isFallbackUsed && (
         <span className="absolute bottom-2.5 left-2.5 bg-black/65 text-slate-200 text-[10px] px-2 py-0.5 rounded backdrop-blur-sm">
-          STY {deal.styCode} 대표 실물
+          참고 이미지 (실제 상품 사진 아님)
         </span>
       )}
       {discountRate > 0 && (

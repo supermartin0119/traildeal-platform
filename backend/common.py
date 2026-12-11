@@ -126,15 +126,25 @@ _SIZE_PATTERNS = [
 _SINGLE = r"(?:\bSIZE\s*|\bSZ\.?\s*|\bMEN'?S\s+|\s[-/|,]\s*)([SML])\b|\s([SML])$"
 
 
+# "M/XL", "S / M" 처럼 사이즈 두 개를 슬래시로 붙여 쓴 경우 (어느 쪽인지 알 수 없음)
+_PAIR = re.compile(r"\b(XXL|XL|XS|S|M|L)\s*/\s*(XXL|XL|XS|S|M|L)\b")
+
+
 def extract_size(title: str) -> str:
+    """제목에서 사이즈 하나를 찾는다. 없거나 서로 다른 사이즈가 둘 이상이면 UNKNOWN_SIZE."""
     t = (title or "").upper().replace("’", "'")
+    if _PAIR.search(t):
+        return UNKNOWN_SIZE
+    found = set()
     for size, pat in _SIZE_PATTERNS:
-        if re.search(pat, t):
-            return size
+        # 찾은 부분은 지워서 'EXTRA LARGE' 가 XL 과 L 로 두 번 잡히지 않게 한다
+        t, n = re.subn(pat, " ", t)
+        if n:
+            found.add(size)
     m = re.search(_SINGLE, t.strip())
     if m:
-        return m.group(1) or m.group(2)
-    return UNKNOWN_SIZE
+        found.add(m.group(1) or m.group(2))
+    return found.pop() if len(found) == 1 else UNKNOWN_SIZE
 
 
 # 남성 모델 기준 사이즈표를 쓰므로 여성·아동용은 수집하지 않는다

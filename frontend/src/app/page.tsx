@@ -643,7 +643,7 @@ export default function Home() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
-                    <th className="p-3">대표 실물</th>
+                    <th className="p-3">참고 이미지</th>
                     <th className="p-3">STY 품번</th>
                     <th className="p-3">모델명</th>
                     <th className="p-3">핏 특징</th>
@@ -653,29 +653,47 @@ export default function Home() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {Object.entries(MODEL_FIT_DB).map(([sty, info]) => (
-                    <tr key={sty}>
-                      <td className="p-3">
-                        <img
-                          src={info.defaultImage}
-                          alt={info.name}
-                          className="w-12 h-12 rounded-lg object-cover border border-slate-200"
-                        />
-                      </td>
-                      <td className="p-3 font-bold text-emerald-700">{sty}</td>
-                      <td className="p-3 font-bold">{info.name}</td>
-                      <td className="p-3 text-slate-600">{info.fitType}</td>
-                      <td className="p-3">
-                        {info.measurements.S.chest}cm / {info.measurements.S.length}cm
-                      </td>
-                      <td className="p-3">
-                        {info.measurements.M.chest}cm / {info.measurements.M.length}cm
-                      </td>
-                      <td className="p-3">
-                        {info.measurements.L.chest}cm / {info.measurements.L.length}cm
-                      </td>
-                    </tr>
-                  ))}
+                  {Object.entries(MODEL_FIT_DB).map(([sty, info]) => {
+                    const cell = (sz: string) => {
+                      const m = info.measurements[sz];
+                      return m ? `${m.chest}cm / ${m.length}cm` : "-";
+                    };
+                    return (
+                      <tr key={sty}>
+                        <td className="p-3">
+                          {info.defaultImage ? (
+                            <img
+                              src={info.defaultImage}
+                              alt={info.name}
+                              className="w-12 h-12 rounded-lg object-cover border border-slate-200"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200" />
+                          )}
+                        </td>
+                        <td className="p-3 font-bold text-emerald-700">
+                          {info.currentSty && info.currentSty !== sty ? (
+                            <>
+                              {info.currentSty}
+                              <span className="block text-[10px] font-normal text-slate-400">이전 {sty}</span>
+                            </>
+                          ) : (
+                            sty
+                          )}
+                        </td>
+                        <td className="p-3 font-bold">
+                          {info.name}
+                          <span className="block text-[10px] font-normal text-slate-400">
+                            국내 정가 {info.domesticPrice.toLocaleString()}원
+                          </span>
+                        </td>
+                        <td className="p-3 text-slate-600">{info.fitType}</td>
+                        <td className="p-3">{cell("S")}</td>
+                        <td className="p-3">{cell("M")}</td>
+                        <td className="p-3">{cell("L")}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

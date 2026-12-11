@@ -26,25 +26,33 @@ SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
 
 # query: eBay 검색어 / must: 제목에 모두 있어야 하는 단어 / exclude: 하나라도 있으면 제외 (모두 대문자 비교)
 # sty_family: 제목에 STY 품번이 적혀 있을 때 허용하는 품번 (그 밖의 5자리 품번이 있으면 다른 모델로 보고 제외)
-#   같은 핏의 색상·연식 변형 품번은 케어라벨 등으로 확인한 것만 추가한다
+#   이전 세대 + 현재 국내 판매 품번 (현재 품번은 2026-12-11 patagonia.co.kr 에서 확인). 확인한 것만 추가한다
 # 판매자 제목에는 STY 품번이 거의 없으므로 검색어에 넣지 않고 모델명으로 찾는다.
 TARGETS = [
     {"query": "Patagonia Classic Retro-X Jacket", "must": ["RETRO"], "sty": "23056",
      "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "BEANIE", "HAT"],
-     "sty_family": ["23056"],
+     "sty_family": ["23056", "23057"],
      "kr_name": "클래식 레트로-X 자켓"},
     {"query": "Patagonia Synchilla Snap-T Pullover", "must": ["SYNCHILLA", "SNAP"], "sty": "25450",
      "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "JACKET"],
-     "sty_family": ["25450"],
+     "sty_family": ["25450", "25551"],
      "kr_name": "신칠라 스냅-티 풀오버"},
     {"query": "Patagonia Torrentshell 3L Jacket", "must": ["TORRENTSHELL"], "sty": "85240",
      "exclude": ["STRETCH", "PULLOVER", "1/2 ZIP", "VEST", "PANTS", "PANT"],
-     "sty_family": ["85240"],
+     "sty_family": ["85240", "85241"],
      "kr_name": "토렌트쉘 3L 레인 자켓"},
     {"query": "Patagonia Down Sweater Jacket", "must": ["DOWN SWEATER"], "sty": "84674",
-     "exclude": ["HOODY", "HOODIE", "HOODED", "HOOD", "VEST", "PULLOVER"],
-     "sty_family": ["84674"],
+     "exclude": ["HOODY", "HOODIE", "HOODED", "HOOD", "VEST", "PULLOVER", "LIGHTWEIGHT", "CARDIGAN"],
+     "sty_family": ["84674", "84675"],
      "kr_name": "다운 스웨터 자켓"},
+    {"query": "Patagonia Nano Puff Jacket", "must": ["NANO PUFF"], "sty": "84213",
+     "exclude": ["HOODY", "HOODIE", "HOODED", "HOOD", "VEST", "PULLOVER", "BIVY", "1/4"],
+     "sty_family": ["84213"],
+     "kr_name": "나노 퍼프 재킷"},
+    {"query": "Patagonia Better Sweater Jacket", "must": ["BETTER SWEATER"], "sty": "25528",
+     "exclude": ["VEST", "PULLOVER", "1/4", "QUARTER", "HOODY", "HOODIE", "REVERSIBLE", "DOWN", "SHEARLING"],
+     "sty_family": ["25528"],
+     "kr_name": "베터 스웨터 재킷"},
 ]
 
 

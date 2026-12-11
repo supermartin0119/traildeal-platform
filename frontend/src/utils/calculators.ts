@@ -93,7 +93,9 @@ export function recommendSizeForModel(userSpec: UserSpec, styCode: string): stri
   if (!userSpec || !userSpec.height || !userSpec.weight) return null;
   const { height, weight, fitPref } = userSpec;
   const model = MODEL_FIT_DB[styCode];
-  const fitOffset = model ? model.fitOffset : 0;
+  // 실측표가 없는 모델은 추천하지 않는다 (근거 없는 추천 방지)
+  if (!model || Object.keys(model.measurements).length === 0) return null;
+  const fitOffset = model.fitOffset;
 
   let baseScore = 2.0;
   if (height < 166 && weight < 60) baseScore = 0.2;
