@@ -11,6 +11,10 @@ export interface UserSpec {
   isActive: boolean;
 }
 
+/** /api/fx 가 실패했을 때 쓰는 기준 환율 (backend/common.py FX_FALLBACK 와 같게) */
+export const FALLBACK_EXCHANGE_RATE =
+  Number(process.env.NEXT_PUBLIC_EXCHANGE_RATE) || 1320;
+
 /** 국내 중고 직거래 택배비 (backend/common.py KR_DOMESTIC_SHIPPING_KRW 와 같게) */
 export const KR_DOMESTIC_SHIPPING_KRW = 3500;
 
@@ -33,7 +37,7 @@ export function calculateLandedCost(
     localShipping?: number;
     priceKrwDirect?: number;
   },
-  exchangeRate = 1435,
+  exchangeRate = FALLBACK_EXCHANGE_RATE,
 ): LandedCostResult {
   // 국내 정가를 모르는 모델은 할인율·절약액을 0으로 (임의 기준가로 부풀리지 않음)
   const domesticPrice = MODEL_FIT_DB[deal.styCode]?.domesticPrice ?? 0;
@@ -54,7 +58,7 @@ export function calculateLandedCost(
       intlShipping: KR_DOMESTIC_SHIPPING_KRW,
       discountRate: discountOf(total),
       savedKrw: savedOf(total),
-      badgeText: "국내 직거래 (관세 없음)",
+      badgeText: "국내 직거래",
     };
   }
 
@@ -73,7 +77,7 @@ export function calculateLandedCost(
       intlShipping,
       discountRate: discountOf(total),
       savedKrw: savedOf(total),
-      badgeText: "관부가세 0원 핫딜",
+      badgeText: "관부가세 없음",
     };
   } else {
     const taxableBase = totalForeign * exchangeRate + 18000;

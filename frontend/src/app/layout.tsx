@@ -1,15 +1,27 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TrailDeal | 파타고니아 글로벌 직구 핫딜 & 중고 메타 검색",
-  description: "미국·유럽·일본 파타고니아 해외직구 관부가세 포함 최종 체감가 계산기 및 체형별 사이즈 추천 플랫폼"
+  title: "TrailDeal | 파타고니아 해외직구 최종 가격 비교",
+  description:
+    "파타고니아 해외 매물을 관부가세·배송비까지 더한 최종 가격으로 국내 정가와 비교합니다. 새 제품과 중고, 공식 사이즈 가이드.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="ko">
-      <body className="bg-slate-50 text-slate-900 antialiased">{children}</body>
+      <head>
+        {/* Pretendard (SIL Open Font License) */}
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+      </head>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

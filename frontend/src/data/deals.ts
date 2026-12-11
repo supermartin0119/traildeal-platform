@@ -65,14 +65,22 @@ export function mapRowToDeal(row: DealRow): DealItem {
     originCountry: row.origin_country,
     // 해외 매물은 외화 가격으로 화면에서 실구매가를 계산, 국내 매물만 원화 직거래가 사용
     priceForeign: isKr ? undefined : toNumber(row.price_foreign),
-    localShipping: isKr ? undefined : toNumber(row.local_shipping) ?? 0,
+    localShipping: isKr ? undefined : (toNumber(row.local_shipping) ?? 0),
     // DB price_krw_direct = 실구매가(택배비 포함). 화면 계산기는 판매가에 택배비를 더하므로 빼서 넘긴다
-    priceKrwDirect: isKr ? Math.max(0, (toNumber(row.price_krw_direct) ?? 0) - KR_DOMESTIC_SHIPPING_KRW) : undefined,
+    priceKrwDirect: isKr
+      ? Math.max(
+          0,
+          (toNumber(row.price_krw_direct) ?? 0) - KR_DOMESTIC_SHIPPING_KRW,
+        )
+      : undefined,
     size: row.size,
     color: row.color ?? "",
     postedAt: `${formatRelativeKo(row.updated_at || row.created_at)} 확인`,
     url: row.affiliate_url,
+    // eBay 썸네일(s-l225)은 카드에서 흐려 보여 500px 버전을 쓴다
     imageUrl: row.image_url
+      ? row.image_url.replace(/\/s-l\d+\./, "/s-l500.")
+      : null,
   };
 }
 
@@ -82,12 +90,19 @@ export function mapRowToDeal(row: DealRow): DealItem {
  */
 export async function fetchDeals(): Promise<DealsResult> {
   if (!supabase) {
-    return { deals: INITIAL_DEALS, source: "mock", error: "Supabase 환경변수 없음" };
+    return {
+      deals: INITIAL_DEALS,
+      source: "mock",
+      error: "Supabase 환경변수 없음",
+    };
   }
   const { data, error } = await supabase
     .from("deals")
     .select("*")
-    .gte("updated_at", new Date(Date.now() - MAX_AGE_HOURS * 3600_000).toISOString())
+    .gte(
+      "updated_at",
+      new Date(Date.now() - MAX_AGE_HOURS * 3600_000).toISOString(),
+    )
     .order("created_at", { ascending: false })
     .limit(MAX_ROWS);
 

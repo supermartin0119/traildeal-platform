@@ -30,7 +30,7 @@ SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
 # 판매자 제목에는 STY 품번이 거의 없으므로 검색어에 넣지 않고 모델명으로 찾는다.
 TARGETS = [
     {"query": "Patagonia Classic Retro-X Jacket", "must": ["RETRO"], "sty": "23056",
-     "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "BEANIE", "HAT"],
+     "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "BEANIE", "HAT", "CARDIGAN", "PULLOVER", "RETRO PILE"],
      "sty_family": ["23056", "23057"],
      "kr_name": "클래식 레트로-X 자켓"},
     {"query": "Patagonia Synchilla Snap-T Pullover", "must": ["SYNCHILLA", "SNAP"], "sty": "25450",

@@ -11,7 +11,25 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").rstrip("/")
 # 신규 키(sb_secret_...) 기준. 예전 이름도 허용
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or ""
-EXCHANGE_RATE = float(os.getenv("EXCHANGE_RATE") or 1435)
+# 기준 환율 (USD→KRW). 수집할 때마다 Frankfurter v2(키 불필요)에서 최신값을 받고,
+# 실패하면 .env 의 EXCHANGE_RATE, 그것도 없으면 아래 기본값. 프런트 /api/fx 와 같은 출처.
+FX_FALLBACK = float(os.getenv("EXCHANGE_RATE") or 1320)
+FX_URL = "https://api.frankfurter.dev/v2/rates?base=usd&quotes=krw"
+
+
+def fetch_usd_krw() -> float:
+    try:
+        r = requests.get(FX_URL, timeout=10)
+        r.raise_for_status()
+        rate = float(r.json()[0]["rate"])
+        if 500 < rate < 3000:
+            return round(rate, 2)
+    except Exception as e:  # noqa: BLE001 — 환율 실패로 수집 전체를 멈추지 않는다
+        print(f"  환율 조회 실패, 기본값 {FX_FALLBACK} 사용: {e}")
+    return FX_FALLBACK
+
+
+EXCHANGE_RATE = fetch_usd_krw()
 
 # ---------------------------------------------------------------- Supabase
 class SupabaseError(RuntimeError):

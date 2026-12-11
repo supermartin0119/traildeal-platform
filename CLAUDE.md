@@ -65,6 +65,7 @@ docs/  인수인계(HANDOVER.md), 제휴 신청 문구
 - 시드 데이터는 라이브 사이트에 그대로 보인다 → 확인 후 반드시 `--clean`.
 - **eBay API 약관: 화면의 매물 정보는 eBay보다 6시간 이상 오래되면 안 된다.** 화면은 `updated_at` 6시간 이내만 조회(`deals.ts` MAX_AGE_HOURS), 수집기는 4시간마다(`.github/workflows/collect-ebay.yml`), 이번 수집에 없는 eBay 매물은 삭제.
 - 중고 매물은 새 제품 정가 대비 할인율·절약액을 표시하지 않는다 (과장 방지).
+- 기준 환율은 Frankfurter v2(키 불필요)에서 자동: 프런트 /api/fx(1시간 캐시), 수집기 common.fetch_usd_krw(). 실패 시 1320 기본값.
 - 국내 정가는 patagonia.co.kr 정가(할인가 아님)를 `models.ts`에 직접 넣는다 (PRICE_CHECKED_AT). 시즌마다 다시 확인. 실측표·대표 이미지는 확인된 것만 넣고 없으면 비워 둔다.
 - 핏·사이즈는 공식몰 표기만 쓴다 (모델별 officialFit, 공식 남성 신체 사이즈표 OFFICIAL_MENS_BODY_CHART). 출처 미검증 옷 실측표·실측 시뮬레이터는 삭제 (2026-12-11 사용자 결정). 사이즈 추천은 몸 가슴둘레 + 공식 사이즈표만 사용.
 - 파타고니아는 개선 모델마다 STY가 바뀐다 (예: 레트로-X 23056 → 23057). 수집기 `sty_family`에 이전·현재 품번을 함께 둔다.

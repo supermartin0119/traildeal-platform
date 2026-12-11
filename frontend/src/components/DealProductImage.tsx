@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState } from "react";
 import { DealItem } from "@/data/mockDeals";
 import { ModelInfo, GLOBAL_FALLBACK_IMG } from "@/data/models";
@@ -6,11 +6,11 @@ import { ModelInfo, GLOBAL_FALLBACK_IMG } from "@/data/models";
 interface Props {
   deal: DealItem;
   modelInfo?: ModelInfo;
-  discountRate: number;
 }
 
-export default function DealProductImage({ deal, modelInfo, discountRate }: Props) {
-  const initialSrc = deal.imageUrl || modelInfo?.defaultImage || GLOBAL_FALLBACK_IMG;
+export default function DealProductImage({ deal, modelInfo }: Props) {
+  const initialSrc =
+    deal.imageUrl || modelInfo?.defaultImage || GLOBAL_FALLBACK_IMG;
   const [imgSrc, setImgSrc] = useState(initialSrc);
   const [isFallbackUsed, setIsFallbackUsed] = useState(!deal.imageUrl);
   // 이미지가 바뀌면 부모가 key를 바꿔 새로 마운트하므로 동기화 effect 불필요
@@ -27,33 +27,17 @@ export default function DealProductImage({ deal, modelInfo, discountRate }: Prop
   };
 
   return (
-    <div className="relative w-full h-48 bg-slate-100 rounded-xl overflow-hidden mb-3 border border-slate-100">
+    <div className="relative w-full aspect-square bg-stone-100 rounded-md overflow-hidden">
       <img
         src={imgSrc}
         alt={deal.title}
+        loading="lazy"
         onError={handleImageError}
-        className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
+        className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
       />
-      <span
-        className={`absolute top-2.5 left-2.5 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-sm backdrop-blur-sm ${
-          deal.condition === "NEW" ? "bg-sky-600/95 text-white" : "bg-purple-600/95 text-white"
-        }`}
-      >
-        {deal.condition === "NEW" ? "✈️ 새제품 직구" : "♻️ 중고"}
-      </span>
-      {deal.originCountry !== "KR" && (
-        <span className="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-1 rounded-md backdrop-blur-sm">
-          {deal.originCountry === "US" ? "🇺🇸 미국발송" : "🌍 해외발송"}
-        </span>
-      )}
       {isFallbackUsed && (
-        <span className="absolute bottom-2.5 left-2.5 bg-black/65 text-slate-200 text-[10px] px-2 py-0.5 rounded backdrop-blur-sm">
+        <span className="absolute bottom-2 left-2 bg-white/90 text-stone-600 text-[10px] px-1.5 py-0.5 rounded">
           참고 이미지 (실제 상품 사진 아님)
-        </span>
-      )}
-      {discountRate > 0 && (
-        <span className="absolute bottom-2.5 right-2.5 bg-rose-600 text-white text-xs font-black px-2.5 py-1 rounded-lg shadow-md">
-          -{discountRate}% OFF
         </span>
       )}
     </div>
