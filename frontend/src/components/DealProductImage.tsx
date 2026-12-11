@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { DealItem } from "@/data/mockDeals";
 import { ModelInfo, GLOBAL_FALLBACK_IMG } from "@/data/models";
 
@@ -13,11 +13,7 @@ export default function DealProductImage({ deal, modelInfo, discountRate }: Prop
   const initialSrc = deal.imageUrl || modelInfo?.defaultImage || GLOBAL_FALLBACK_IMG;
   const [imgSrc, setImgSrc] = useState(initialSrc);
   const [isFallbackUsed, setIsFallbackUsed] = useState(!deal.imageUrl);
-
-  useEffect(() => {
-    setImgSrc(deal.imageUrl || modelInfo?.defaultImage || GLOBAL_FALLBACK_IMG);
-    setIsFallbackUsed(!deal.imageUrl);
-  }, [deal, modelInfo]);
+  // 이미지가 바뀌면 부모가 key를 바꿔 새로 마운트하므로 동기화 effect 불필요
 
   const handleImageError = () => {
     const modelDefault = modelInfo?.defaultImage;
@@ -43,7 +39,7 @@ export default function DealProductImage({ deal, modelInfo, discountRate }: Prop
           deal.condition === "NEW" ? "bg-sky-600/95 text-white" : "bg-purple-600/95 text-white"
         }`}
       >
-        {deal.condition === "NEW" ? "✈️ 새제품 직구" : "♻️ 중고 급매"}
+        {deal.condition === "NEW" ? "✈️ 새제품 직구" : "♻️ 중고"}
       </span>
       {deal.originCountry !== "KR" && (
         <span className="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-1 rounded-md backdrop-blur-sm">

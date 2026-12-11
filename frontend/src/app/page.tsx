@@ -1,17 +1,64 @@
 ﻿"use client";
 import { useState, useMemo, useEffect } from "react";
-import { MODEL_FIT_DB, GLOBAL_FALLBACK_IMG } from "@/data/models";
+import { MODEL_FIT_DB, GLOBAL_FALLBACK_IMG, ModelInfo } from "@/data/models";
 import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
-import { calculateLandedCost, recommendSizeForModel, UserSpec } from "@/utils/calculators";
+import { fetchDeals, DealsSource } from "@/data/deals";
+import { calculateLandedCost, recommendSizeForModel, UserSpec, LandedCostResult } from "@/utils/calculators";
 import DealProductImage from "@/components/DealProductImage";
+import ProxyOrderModal from "@/components/ProxyOrderModal";
+import Link from "next/link";
+
+const DEFAULT_EXCHANGE_RATE = Number(process.env.NEXT_PUBLIC_EXCHANGE_RATE) || 1435;
+const PRICE_SLIDER_MAX = 1000000;
+// 준비 안 된 기능은 끈다. 구매대행: Vercel 환경변수 NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1 이면 켜짐 (API도 같은 값으로 막힘)
+const PROXY_ORDERS_ENABLED = process.env.NEXT_PUBLIC_PROXY_ORDERS_ENABLED === "1";
+// 급매물 알리미: 저장·발송 기능이 아직 없음 → 만들기 전까지 숨김
+const PRICE_ALERTS_ENABLED = false;
+const SIZE_KR_LABEL: Record<string, string> = {
+  XS: "90",
+  S: "95~100",
+  M: "100~105",
+  L: "105~110",
+  XL: "110+"
+};
 
 export default function Home() {
   const [activeNav, setActiveNav] = useState<"DASHBOARD" | "GUIDE">("DASHBOARD");
   const [categoryTab, setCategoryTab] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sizeFilter, setSizeFilter] = useState("ALL");
-  const [maxPrice, setMaxPrice] = useState(500000);
-  const [exchangeRate] = useState(1435);
+  const [maxPrice, setMaxPrice] = useState(PRICE_SLIDER_MAX);
+  const [exchangeRate] = useState(DEFAULT_EXCHANGE_RATE);
+
+  // DB 매물. 첫 화면이 비지 않도록 샘플로 시작하고, DB에 1건 이상 있으면 교체
+  const [deals, setDeals] = useState<DealItem[]>(INITIAL_DEALS);
+  const [dealsSource, setDealsSource] = useState<DealsSource>("mock");
+  const [dealsLoading, setDealsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetchDeals();
+        if (cancelled) return;
+        if (res.error) console.warn("[TrailDeal] deals 조회 실패, 샘플 데이터 사용:", res.error);
+        setDeals(res.deals);
+        setDealsSource(res.source);
+      } catch (e) {
+        if (!cancelled) console.warn("[TrailDeal] deals 조회 예외, 샘플 데이터 사용:", e);
+      } finally {
+        if (!cancelled) setDealsLoading(false);
+      }
+    };
+    load();
+    // 탭으로 돌아오면 최신 매물 다시 조회
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
 
   const [userSpec, setUserSpec] = useState<UserSpec>({
     height: 175,
@@ -23,8 +70,8 @@ export default function Home() {
   });
 
   const [showSpecEditor, setShowSpecEditor] = useState(false);
-  const [simModalDeal, setSimModalDeal] = useState<(DealItem & { modelInfo?: any }) | null>(null);
-  const [proxyModalDeal, setProxyModalDeal] = useState<(DealItem & { calc: any }) | null>(null);
+  const [simModalDeal, setSimModalDeal] = useState<(DealItem & { modelInfo?: ModelInfo }) | null>(null);
+  const [proxyModalDeal, setProxyModalDeal] = useState<(DealItem & { calc: LandedCostResult }) | null>(null);
   const [showTaxCalc, setShowTaxCalc] = useState(false);
 
   const [calcCountry, setCalcCountry] = useState<"US" | "OTHER">("US");
@@ -40,6 +87,8 @@ export default function Home() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("traildeal_user_spec");
+      // 서버 렌더와 첫 화면을 맞추기 위해 마운트 후 localStorage에서 복원 (의도된 패턴)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setUserSpec(JSON.parse(saved));
     } catch {}
   }, []);
@@ -50,8 +99,9 @@ export default function Home() {
     } catch {}
   }, [userSpec]);
 
-  const filteredDeals = useMemo(() => {
-    return INITIAL_DEALS.map((deal) => {
+  // 계산을 붙이고, 국내 정가보다 비싸게 사게 되는 매물은 처음부터 뺀다 (정가를 모르는 모델은 그대로 둠)
+  const worthDeals = useMemo(() => {
+    return deals.map((deal) => {
       const calc = calculateLandedCost(deal, exchangeRate);
       const modelInfo = MODEL_FIT_DB[deal.styCode];
       const recSize = userSpec.isActive ? recommendSizeForModel(userSpec, deal.styCode) : null;
@@ -62,22 +112,38 @@ export default function Home() {
         recommendedSize: recSize,
         isSizeMatch: Boolean(recSize && deal.size === recSize)
       };
-    }).filter((item) => {
+    }).filter((item) => !item.modelInfo || item.calc.totalKrw <= item.modelInfo.domesticPrice);
+  }, [deals, exchangeRate, userSpec]);
+
+  const filteredDeals = useMemo(() => {
+    return worthDeals.filter((item) => {
       if (categoryTab === "NEW" && item.condition !== "NEW") return false;
       if (categoryTab === "USED" && item.condition !== "USED") return false;
       if (categoryTab === "DUTY_FREE" && !item.calc.isDutyFree) return false;
       if (sizeFilter !== "ALL" && item.size !== sizeFilter) return false;
-      if (item.calc.totalKrw > maxPrice) return false;
+      // 슬라이더 최대값이면 "제한 없음"
+      if (maxPrice < PRICE_SLIDER_MAX && item.calc.totalKrw > maxPrice) return false;
       if (searchQuery.trim() !== "") {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.trim().toLowerCase();
+        const qNoSpace = q.replace(/[\s-]/g, "");
+        const norm = (s?: string) => (s || "").toLowerCase().replace(/[\s-]/g, "");
         const matchTitle = item.title.toLowerCase().includes(q);
-        const matchModel = item.modelInfo?.name.toLowerCase().includes(q);
+        const matchModel = norm(item.modelInfo?.name || item.modelNameKr).includes(qNoSpace);
         const matchSty = item.styCode.includes(q);
         if (!matchTitle && !matchModel && !matchSty) return false;
       }
       return true;
     });
-  }, [categoryTab, searchQuery, sizeFilter, maxPrice, exchangeRate, userSpec]);
+  }, [worthDeals, categoryTab, searchQuery, sizeFilter, maxPrice]);
+
+  const sizeOptions = useMemo(() => {
+    const order = ["XS", "S", "M", "L", "XL", "XXL"];
+    const found = Array.from(new Set(worthDeals.map((d) => d.size)));
+    return found.sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+    });
+  }, [worthDeals]);
 
   const standaloneCalcResult = useMemo(() => {
     return calculateLandedCost(
@@ -219,7 +285,7 @@ export default function Home() {
                 <label className="block text-indigo-300 mb-1">선호 핏</label>
                 <select
                   value={userSpec.fitPref}
-                  onChange={(e) => setUserSpec({ ...userSpec, fitPref: e.target.value as any })}
+                  onChange={(e) => setUserSpec({ ...userSpec, fitPref: e.target.value as UserSpec["fitPref"] })}
                   className="w-full bg-indigo-900/70 border border-indigo-700 rounded px-2.5 py-1.5 text-white font-bold"
                 >
                   <option value="SLIM">딱 맞는 정핏</option>
@@ -264,7 +330,7 @@ export default function Home() {
                 <label className="block text-amber-900 font-semibold mb-1">발송 국가 (면세 기준)</label>
                 <select
                   value={calcCountry}
-                  onChange={(e) => setCalcCountry(e.target.value as any)}
+                  onChange={(e) => setCalcCountry(e.target.value as "US" | "OTHER")}
                   className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 font-medium"
                 >
                   <option value="US">미국 발송 ($200 이하 면세)</option>
@@ -313,9 +379,9 @@ export default function Home() {
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6">
               <div className="flex flex-wrap gap-2 pb-4 border-b border-slate-100">
                 {[
-                  { id: "ALL", label: "전체 매물 (6)" },
+                  { id: "ALL", label: `전체 매물 (${worthDeals.length})` },
                   { id: "NEW", label: "✈️ 해외 직구 핫딜 (새제품)" },
-                  { id: "USED", label: "♻️ 국내외 S급 중고" },
+                  { id: "USED", label: "♻️ 해외 중고" },
                   { id: "DUTY_FREE", label: "🎉 관부가세 0원 이하" }
                 ].map((tab) => (
                   <button
@@ -351,22 +417,24 @@ export default function Home() {
                     className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white"
                   >
                     <option value="ALL">전체 사이즈 보기</option>
-                    <option value="XS">XS (한국 90)</option>
-                    <option value="S">S (한국 95~100)</option>
-                    <option value="M">M (한국 100~105)</option>
-                    <option value="L">L (한국 105~110)</option>
-                    <option value="XL">XL (한국 110+)</option>
+                    {sizeOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {s === "N/A" ? "사이즈 미표기" : SIZE_KR_LABEL[s] ? `${s} (한국 ${SIZE_KR_LABEL[s]})` : s}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <div className="flex justify-between text-xs font-semibold text-slate-500 mb-1">
                     <span>최대 체감가 한도</span>
-                    <span className="text-emerald-700 font-bold">{maxPrice.toLocaleString()}원 이하</span>
+                    <span className="text-emerald-700 font-bold">
+                      {maxPrice >= PRICE_SLIDER_MAX ? "제한 없음" : `${maxPrice.toLocaleString()}원 이하`}
+                    </span>
                   </div>
                   <input
                     type="range"
                     min="100000"
-                    max="500000"
+                    max={PRICE_SLIDER_MAX}
                     step="10000"
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(Number(e.target.value))}
@@ -376,9 +444,23 @@ export default function Home() {
               </div>
             </div>
 
+            {!dealsLoading && dealsSource === "mock" && (
+              <div className="mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5">
+                🧪 현재 실시간 수집 매물을 준비 중입니다. 아래는 화면 구성을 보여 드리기 위한 <strong>예시 매물</strong>이며
+                실제 판매 중인 상품이 아닙니다.
+              </div>
+            )}
+
+            {filteredDeals.length === 0 && (
+              <div className="mb-10 text-center text-sm text-slate-500 bg-white border border-dashed border-slate-300 rounded-2xl py-12">
+                조건에 맞는 매물이 없습니다. 필터를 조금 넓혀 보세요.
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
               {filteredDeals.map((item) => {
-                const krSize = item.modelInfo?.measurements[item.size]?.kr || "표준";
+                const krSize = item.modelInfo?.measurements[item.size]?.kr || SIZE_KR_LABEL[item.size];
+                const hasMeasurements = Boolean(item.modelInfo?.measurements[item.size]);
                 return (
                   <div
                     key={item.id}
@@ -387,7 +469,12 @@ export default function Home() {
                     }`}
                   >
                     <div>
-                      <DealProductImage deal={item} modelInfo={item.modelInfo} discountRate={item.calc.discountRate} />
+                      <DealProductImage
+                        key={item.imageUrl || item.styCode}
+                        deal={item}
+                        modelInfo={item.modelInfo}
+                        discountRate={item.condition === "NEW" ? item.calc.discountRate : 0}
+                      />
                       <div className="flex items-center justify-between text-xs mb-1.5">
                         <span className="font-bold text-slate-600">{item.platform}</span>
                         <span className="text-[11px] text-slate-400">{item.postedAt}</span>
@@ -396,7 +483,7 @@ export default function Home() {
                         <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold">
                           <span>STY {item.styCode}</span>
                           <span>·</span>
-                          <span>{item.modelInfo?.name}</span>
+                          <span>{item.modelInfo?.name || item.modelNameKr}</span>
                         </div>
                         <h3 className="font-bold text-slate-900 text-sm mt-0.5 line-clamp-2 leading-snug">
                           {item.title}
@@ -405,24 +492,31 @@ export default function Home() {
 
                       <div className="flex flex-wrap items-center gap-1.5 my-3">
                         <span className="bg-slate-100 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg">
-                          사이즈: {item.size} (한국 {krSize})
+                          {item.size === "N/A" ? "사이즈 확인 필요" : `사이즈: ${item.size}`}
+                          {krSize ? ` (한국 ${krSize})` : ""}
                         </span>
                         {item.isSizeMatch && (
                           <span className="bg-indigo-600 text-white text-[11px] font-bold px-2 py-1 rounded-lg">
                             ✨ 내 체형 추천!
                           </span>
                         )}
-                        <button
-                          onClick={() => setSimModalDeal(item)}
-                          className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold underline ml-auto"
-                        >
-                          실측 시뮬레이션
-                        </button>
+                        {hasMeasurements && (
+                          <button
+                            onClick={() => setSimModalDeal(item)}
+                            className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold underline ml-auto"
+                          >
+                            실측 시뮬레이션
+                          </button>
+                        )}
                       </div>
 
                       <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 mb-3">
                         <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                          <span>국내 정가 {item.modelInfo?.domesticPrice.toLocaleString()}원</span>
+                          <span>
+                            {item.modelInfo
+                              ? `${item.condition === "USED" ? "새 제품 " : ""}국내 정가 ${item.modelInfo.domesticPrice.toLocaleString()}원`
+                              : "국내 정가 정보 없음"}
+                          </span>
                           <span
                             className={`font-bold px-1.5 py-0.5 rounded ${
                               item.calc.isDutyFree ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
@@ -438,21 +532,23 @@ export default function Home() {
                               {item.calc.totalKrw.toLocaleString()}원
                             </span>
                           </div>
-                          {item.calc.savedKrw > 0 && (
+                          {/* 중고는 새 제품 정가와 비교하면 과장되므로 절약액 표시 안 함 */}
+                          {item.condition === "NEW" && item.calc.savedKrw > 0 && (
                             <span className="text-xs font-extrabold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">
                               약 {Math.round(item.calc.savedKrw / 10000)}만 원 절약
                             </span>
                           )}
                         </div>
-                        {item.originCountry !== "KR" && item.priceForeign && (
+                        {item.originCountry !== "KR" && item.priceForeign !== undefined && (
                           <div className="text-[11px] text-slate-400 mt-1">
-                            현지판매가: ${item.priceForeign.toFixed(2)} (배대지 배송비 포함)
+                            현지판매가 ${item.priceForeign.toFixed(2)}
+                            {item.localShipping ? ` + 현지배송 $${item.localShipping.toFixed(2)}` : ""} · 배대지 배송비 포함
                           </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className={`grid ${PROXY_ORDERS_ENABLED ? "grid-cols-2" : "grid-cols-1"} gap-2 pt-1`}>
                       <a
                         href={item.url}
                         target="_blank"
@@ -461,18 +557,21 @@ export default function Home() {
                       >
                         최저가 직구 이동 ↗
                       </a>
-                      <button
-                        onClick={() => setProxyModalDeal(item)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition"
-                      >
-                        1분 구매대행 신청
-                      </button>
+                      {PROXY_ORDERS_ENABLED && (
+                        <button
+                          onClick={() => setProxyModalDeal(item)}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl transition"
+                        >
+                          구매대행 신청
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
 
+            {PRICE_ALERTS_ENABLED && (
             <section className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-md">
               <div className="max-w-3xl">
                 <span className="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
@@ -528,6 +627,7 @@ export default function Home() {
                 {alertSavedMsg && <p className="text-xs text-emerald-300 font-bold mt-2.5">{alertSavedMsg}</p>}
               </div>
             </section>
+            )}
           </>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
@@ -659,60 +759,30 @@ export default function Home() {
         </div>
       )}
 
-      {proxyModalDeal && (
-        <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-          onClick={() => setProxyModalDeal(null)}
-        >
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-base">🛒 1분 원클릭 구매대행 견적서</h3>
-              <button onClick={() => setProxyModalDeal(null)} className="text-slate-400 hover:text-slate-700">
-                ✕
-              </button>
-            </div>
-            {(() => {
-              const baseKrw = proxyModalDeal.calc.totalKrw;
-              const fee = Math.round(baseKrw * 0.12);
-              const finalProxyPrice = baseKrw + fee;
-              return (
-                <div className="mt-4 space-y-3 text-xs">
-                  <p className="font-bold text-sm text-slate-900">{proxyModalDeal.title}</p>
-                  <div className="bg-slate-50 p-3 rounded-xl space-y-1.5 border border-slate-200">
-                    <div className="flex justify-between">
-                      <span>상품가 + 국제배송비 + 관부가세:</span>
-                      <span>{baseKrw.toLocaleString()}원</span>
-                    </div>
-                    <div className="flex justify-between text-emerald-700 font-semibold">
-                      <span>구매대행 수수료 (12%):</span>
-                      <span>+{fee.toLocaleString()}원</span>
-                    </div>
-                    <div className="border-t border-slate-200 pt-1.5 flex justify-between font-black text-sm text-slate-900">
-                      <span>최종 원화 결제금액:</span>
-                      <span>{finalProxyPrice.toLocaleString()}원</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      alert("구매대행 신청이 접수되었습니다! 카카오톡으로 결제 링크가 발송됩니다.");
-                      setProxyModalDeal(null);
-                    }}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl"
-                  >
-                    원화 간편결제 신청하기
-                  </button>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+      {PROXY_ORDERS_ENABLED && proxyModalDeal && (
+        <ProxyOrderModal
+          deal={proxyModalDeal}
+          disabledReason={
+            dealsSource === "mock" || proxyModalDeal.title.startsWith("[TEST]")
+              ? "예시·테스트 매물은 신청할 수 없습니다. 실제 매물이 올라오면 이용해 주세요."
+              : undefined
+          }
+          onClose={() => setProxyModalDeal(null)}
+        />
       )}
 
       <footer className="bg-slate-900 text-slate-400 text-[11px] py-6 px-4 mt-12">
         <div className="max-w-6xl mx-auto space-y-2">
           <p className="text-slate-300 font-semibold">TrailDeal — 독립 아웃도어 가격 비교 및 메타 검색 플랫폼</p>
+          {PROXY_ORDERS_ENABLED && (
+            <p>
+              <Link href="/privacy" className="underline hover:text-slate-200">
+                개인정보처리방침
+              </Link>
+            </p>
+          )}
           <p>
-            본 서비스는 Patagonia, Inc. 및 입점 해외 리테일러와 공식 제휴하거나 승인받은 공식 스토어가 아닙니다. 본 사이트는 AvantLink, Impact, eBay Partner Network 등 어필리에이트 제휴 프로그램에 참여하고 있으며, 링크를 통해 구매 시 일정액의 제휴 커미션을 지급받을 수 있습니다.
+            본 서비스는 Patagonia, Inc. 및 입점 해외 리테일러와 공식 제휴하거나 승인받은 공식 스토어가 아닙니다. 본 사이트의 일부 링크는 어필리에이트(제휴) 링크일 수 있으며, 이를 통해 구매하시면 사이트가 일정액의 커미션을 받을 수 있습니다. 구매 가격에는 영향이 없습니다.
           </p>
         </div>
       </footer>

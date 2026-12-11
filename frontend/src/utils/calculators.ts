@@ -9,6 +9,9 @@ export interface UserSpec {
   isActive: boolean;
 }
 
+/** 국내 중고 직거래 택배비 (backend/common.py KR_DOMESTIC_SHIPPING_KRW 와 같게) */
+export const KR_DOMESTIC_SHIPPING_KRW = 3500;
+
 export interface LandedCostResult {
   totalKrw: number;
   isDutyFree: boolean;
@@ -30,20 +33,22 @@ export function calculateLandedCost(
   },
   exchangeRate = 1435
 ): LandedCostResult {
-  const modelInfo = MODEL_FIT_DB[deal.styCode] || { domesticPrice: 300000 };
-  const domesticPrice = modelInfo.domesticPrice;
+  // 국내 정가를 모르는 모델은 할인율·절약액을 0으로 (임의 기준가로 부풀리지 않음)
+  const domesticPrice = MODEL_FIT_DB[deal.styCode]?.domesticPrice ?? 0;
+  const discountOf = (total: number) =>
+    domesticPrice > 0 ? Math.round(((domesticPrice - total) / domesticPrice) * 100) : 0;
+  const savedOf = (total: number) => (domesticPrice > 0 ? domesticPrice - total : 0);
 
   if (deal.originCountry === "KR") {
-    const total = (deal.priceKrwDirect || 0) + 3500;
-    const discountRate = Math.round(((domesticPrice - total) / domesticPrice) * 100);
+    const total = (deal.priceKrwDirect || 0) + KR_DOMESTIC_SHIPPING_KRW;
     return {
       totalKrw: total,
       isDutyFree: true,
       duty: 0,
       vat: 0,
-      intlShipping: 3500,
-      discountRate,
-      savedKrw: domesticPrice - total,
+      intlShipping: KR_DOMESTIC_SHIPPING_KRW,
+      discountRate: discountOf(total),
+      savedKrw: savedOf(total),
       badgeText: "국내 직거래 (관세 없음)"
     };
   }
@@ -55,15 +60,14 @@ export function calculateLandedCost(
 
   if (totalForeign <= limitUsd) {
     const total = itemKrw + intlShipping;
-    const discountRate = Math.round(((domesticPrice - total) / domesticPrice) * 100);
     return {
       totalKrw: total,
       isDutyFree: true,
       duty: 0,
       vat: 0,
       intlShipping,
-      discountRate,
-      savedKrw: domesticPrice - total,
+      discountRate: discountOf(total),
+      savedKrw: savedOf(total),
       badgeText: "관부가세 0원 핫딜"
     };
   } else {
@@ -72,15 +76,14 @@ export function calculateLandedCost(
     const vat = Math.floor(((taxableBase + duty) * 0.1) / 10) * 10;
     const totalTax = duty + vat;
     const total = itemKrw + intlShipping + totalTax;
-    const discountRate = Math.round(((domesticPrice - total) / domesticPrice) * 100);
     return {
       totalKrw: total,
       isDutyFree: false,
       duty,
       vat,
       intlShipping,
-      discountRate,
-      savedKrw: domesticPrice - total,
+      discountRate: discountOf(total),
+      savedKrw: savedOf(total),
       badgeText: `관부가세 약 ${totalTax.toLocaleString()}원 포함`
     };
   }

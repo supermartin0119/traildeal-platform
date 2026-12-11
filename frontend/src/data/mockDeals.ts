@@ -1,6 +1,10 @@
 ﻿export interface DealItem {
   id: string;
+  /** DB external_id (구매대행 신청에 함께 기록) */
+  externalId?: string;
   styCode: string;
+  /** DB의 model_name_kr. MODEL_FIT_DB에 없는 모델의 표시 이름으로 사용 */
+  modelNameKr?: string;
   title: string;
   condition: "NEW" | "USED";
   platform: string;
