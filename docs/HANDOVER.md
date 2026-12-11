@@ -1,0 +1,46 @@
+# Project Handover: TrailDeal (파타고니아 실시간 직구 최저가 비교 & 구매대행 자동화 플랫폼)
+
+> 2026-12-11 받은 인수인계 원문. 원문이 3장 SQL 블록에서 끊겨 있어 그 뒤 내용은 없음.
+
+## 1. 프로젝트 배경 및 비즈니스 모델
+- **서비스명:** TrailDeal (트레일딜)
+- **목표:** 파타고니아(Patagonia) 신품 핫딜 및 상태 좋은 빈티지/중고 매물을 해외 주요 플랫폼(1차: eBay US, 2차: Backcountry, REI, Moosejaw, Worn Wear 등)에서 자동 수집·비교하여 한국 소비자에게 관부가세 및 해외배송비가 포함된 **최종 실구매가(KRW)**와 사이즈 가이드를 제공하는 무인 자동화 플랫폼.
+- **핵심 UX 원칙 (Frictionless):** 회원가입 및 로그인 없이 비로그인 방문자(`anon`)가 사이트 접속 즉시 100% 모든 기능(매물 조회, 필터링, 관부가세 포함 가격 계산, 제휴 링크 이동, 비회원 구매대행 간편 신청)을 이용할 수 있도록 설계.
+- **수익 모델 (Dual Monetization):**
+  1. **어필리에이트 커미션:** `[직구하기]` 클릭 시 고유 추적 파라미터(`campid` 등)가 붙은 링크로 이동하여 eBay Partner Network(EPN), AvantLink, Impact를 통해 수수료 정산.
+  2. **비회원 구매대행 마진:** 직구가 어려운 고객을 위해 `[구매대행 신청]` 버튼 클릭 시 로그인 없이 수령인·연락처·배송지·개인통관고유부호만 입력받아 접수하는 간편 모달 제공 및 구매대행 수수료 수취.
+
+## 2. 기술 스택 및 현재 구축된 인프라 상세
+- **로컬 프로젝트 경로:** `$HOME\Desktop\traildeal-platform` (Windows 환경)
+- **GitHub 저장소:** `supermartin0119/traildeal-platform` (`main` 브랜치 푸시 시 Vercel 자동 배포)
+- **Frontend (Next.js):**
+  - Root Directory: `frontend`
+  - 배포 호스팅: **Vercel** (`Production` 배포 완료 및 환경변수 반영 재배포 완료)
+  - **Live URL:** `https://traildeal-platform.vercel.app`
+  - 패키지: `@supabase/supabase-js` 설치 완료, `frontend/src/utils/supabase.ts` 클라이언트 모듈 생성 완료.
+- **Database (Supabase PostgreSQL):**
+  - 프로젝트명: `traildeal-db` (Organization: `TrailDeal`, Region: `Northeast Asia (Seoul)`)
+  - **Project URL:** `https://dgqctnpsjjrkvlehhhts.supabase.co`
+  - **보안 정책(RLS):** `public.deals` 테이블 RLS 활성화 및 `anon`, `authenticated` 대상 `SELECT` 공개 허용 정책(`Allow public read access`) 적용 완료.
+- **Backend (Python Scraper / Collector):**
+  - Root Directory: `backend`
+  - 역할: eBay Browse API 등을 호출하여 파타고니아 매물(STY 코드, 모델명, 신품/중고 여부, 외화 가격, 현지 배송비, 원화 환산 실구매가, 사이즈, 컬러, 실물 이미지 URL, 어필리에이트 URL)을 수집·가공 후 Supabase `deals` 테이블에 Upsert.
+
+## 3. 데이터베이스 스키마 (`public.deals` — 생성 완료)
+`backend/schema.sql` 참고.
+
+## 4. 환경변수 현황 (값은 .env 파일에만 — 여기 적지 않음)
+- 프론트엔드 (`frontend/.env.local`, Vercel Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(sb_publishable_…)
+- 백엔드 (`backend/.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(sb_secret_…), `EBAY_CLIENT_ID`·`EBAY_CLIENT_SECRET`(eBay Developers 심사 중), `EBAY_CAMPAIGN_ID`(EPN 가입 후)
+
+## 5. 개발 태스크 (우선순위순)
+1. **프론트 ↔ Supabase deals 연동** — 최신순 조회, 0건이면 샘플(Mock) 카드로 대체, 1건 이상이면 DB 데이터. STY·NEW/USED·사이즈·최대 예산 필터와 원화 계산 검증.
+2. **비회원 구매대행 신청** — `proxy_orders` 테이블(anon INSERT만, SELECT 차단), 모달(자동: title·STY·사이즈·상품 URL·예상 견적 / 입력: 수령인·휴대폰·주소·개인통관고유부호 P+12자리), 텔레그램/이메일 알림(확장 구조), 접수 완료 화면.
+3. **수집기 점검 + 시드 스크립트** — 신규 키 포맷(sb_secret_…)·external_id upsert 호환, `backend/seed_test_deals.py`(Retro-X 23056, Torrentshell 85240, Baggies 57022 등 넣고 지우기).
+4. **어필리에이트 링크 빌더 모듈화** — 플랫폼별(eBay·Backcountry·REI…) 파라미터를 환경변수 유무에 따라 안전하게 조립.
+
+## 6. 진행 현황 (2026-12-11)
+- Task 1~4 코드 완료, 로컬 검증 완료 (미커밋·미배포).
+- Supabase에 적용 완료: deals GRANT(anon SELECT, service_role 쓰기), proxy_orders 테이블·RLS·GRANT.
+- 검증: 시드 8건 → 화면 표시·NEW/USED/면세/사이즈/예산/검색 필터·원화 계산(백엔드와 일치) 확인 후 삭제. 구매대행 API 접수 → anon 조회 차단·상태 조작 차단 확인 후 삭제.
+- 남은 일: eBay 키(Developers 승인) + EPN 캠페인 ID, 개인정보처리방침 [ ] 채우기, 텔레그램 알림 키(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID — Vercel 서버 환경변수), 커밋·배포.

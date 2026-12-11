@@ -1,85 +1,168 @@
-﻿import os
-import re
+﻿"""eBay US 파타고니아 매물 수집 → Supabase deals upsert.
+
+사용법
+  python ebay_collector.py            수집 + DB 저장
+  python ebay_collector.py --dry-run  수집만 하고 결과 출력 (DB 저장 안 함)
+"""
+import argparse
 import base64
+import re
+import sys
+from datetime import datetime, timezone
+
 import requests
-from datetime import datetime
 
-EBAY_CLIENT_ID = os.getenv("EBAY_CLIENT_ID", "여기에_EBAY_APP_ID_입력")
-EBAY_CLIENT_SECRET = os.getenv("EBAY_CLIENT_SECRET", "여기에_EBAY_CERT_ID_입력")
-EBAY_CAMPAIGN_ID = os.getenv("EBAY_CAMPAIGN_ID", "여기에_EPN_CAMPAIGN_ID_입력")
-SUPABASE_URL = os.getenv("SUPABASE_URL", "여기에_SUPABASE_URL_입력")
-SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "여기에_SUPABASE_KEY_입력")
+from affiliate import _env, build_affiliate_url
+from common import (
+    SupabaseError, delete_stale_deals, extract_size, is_excluded_title, landed_cost_krw, upsert_deals,
+)
 
-TARGET_QUERIES = [
-    {"query": "Patagonia Classic Retro-X Jacket 23056", "sty": "23056", "kr_name": "클래식 레트로-X 자켓"},
-    {"query": "Patagonia Synchilla Snap-T 25450", "sty": "25450", "kr_name": "신칠라 스냅-티 풀오버"},
-    {"query": "Patagonia Torrentshell 3L 85240", "sty": "85240", "kr_name": "토렌트쉘 3L 레인 자켓"},
-    {"query": "Patagonia Down Sweater 84674", "sty": "84674", "kr_name": "다운 스웨터 자켓"},
+EBAY_CLIENT_ID = _env("EBAY_CLIENT_ID")
+EBAY_CLIENT_SECRET = _env("EBAY_CLIENT_SECRET")
+EBAY_CAMPAIGN_ID = _env("EBAY_CAMPAIGN_ID")
+
+TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
+SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
+
+# query: eBay 검색어 / must: 제목에 모두 있어야 하는 단어 / exclude: 하나라도 있으면 제외 (모두 대문자 비교)
+# sty_family: 제목에 STY 품번이 적혀 있을 때 허용하는 품번 (그 밖의 5자리 품번이 있으면 다른 모델로 보고 제외)
+#   같은 핏의 색상·연식 변형 품번은 케어라벨 등으로 확인한 것만 추가한다
+# 판매자 제목에는 STY 품번이 거의 없으므로 검색어에 넣지 않고 모델명으로 찾는다.
+TARGETS = [
+    {"query": "Patagonia Classic Retro-X Jacket", "must": ["RETRO"], "sty": "23056",
+     "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "BEANIE", "HAT"],
+     "sty_family": ["23056"],
+     "kr_name": "클래식 레트로-X 자켓"},
+    {"query": "Patagonia Synchilla Snap-T Pullover", "must": ["SYNCHILLA", "SNAP"], "sty": "25450",
+     "exclude": ["VEST", "PANTS", "HOODY", "HOODIE", "JACKET"],
+     "sty_family": ["25450"],
+     "kr_name": "신칠라 스냅-티 풀오버"},
+    {"query": "Patagonia Torrentshell 3L Jacket", "must": ["TORRENTSHELL"], "sty": "85240",
+     "exclude": ["STRETCH", "PULLOVER", "1/2 ZIP", "VEST", "PANTS", "PANT"],
+     "sty_family": ["85240"],
+     "kr_name": "토렌트쉘 3L 레인 자켓"},
+    {"query": "Patagonia Down Sweater Jacket", "must": ["DOWN SWEATER"], "sty": "84674",
+     "exclude": ["HOODY", "HOODIE", "HOODED", "HOOD", "VEST", "PULLOVER"],
+     "sty_family": ["84674"],
+     "kr_name": "다운 스웨터 자켓"},
 ]
 
-def get_ebay_access_token():
-    auth_str = f"{EBAY_CLIENT_ID}:{EBAY_CLIENT_SECRET}"
-    b64_auth = base64.b64encode(auth_str.encode()).decode()
-    url = "https://api.ebay.com/identity/v1/oauth2/token"
-    headers = {"Content-Type": "application/x-www-form-urlencoded", "Authorization": f"Basic {b64_auth}"}
-    data = {"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"}
-    res = requests.post(url, headers=headers, data=data, timeout=15)
-    res.raise_for_status()
+
+def get_token():
+    if not EBAY_CLIENT_ID or not EBAY_CLIENT_SECRET:
+        sys.exit("eBay 키가 없습니다. backend/.env 에 EBAY_CLIENT_ID / EBAY_CLIENT_SECRET 을 넣으세요 "
+                 "(eBay Developers 승인 후 Production 키).")
+    b64 = base64.b64encode(f"{EBAY_CLIENT_ID}:{EBAY_CLIENT_SECRET}".encode()).decode()
+    res = requests.post(
+        TOKEN_URL,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": f"Basic {b64}"},
+        data={"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"},
+        timeout=15,
+    )
+    if res.status_code != 200:
+        sys.exit(f"eBay 토큰 발급 실패 HTTP {res.status_code}: {res.text[:200]}")
     return res.json()["access_token"]
 
-def extract_size_from_title(title: str) -> str:
-    t = title.upper()
-    if re.search(r'\b(EXTRA SMALL|XS)\b', t): return "XS"
-    if re.search(r'\b(SMALL|SIZE S)\b', t): return "S"
-    if re.search(r'\b(MEDIUM|SIZE M)\b', t): return "M"
-    if re.search(r'\b(LARGE|SIZE L)\b', t): return "L"
-    if re.search(r'\b(XL|EXTRA LARGE|X-LARGE)\b', t): return "XL"
-    return "M"
 
-def build_affiliate_url(raw_item_url: str) -> str:
-    separator = "&" if "?" in raw_item_url else "?"
-    return f"{raw_item_url}{separator}mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid={EBAY_CAMPAIGN_ID}&toolid=10001"
+def parse_condition(item):
+    # conditionId: 1000 New / 1500 New other / 1750 New with defects / 2000~ 리퍼·중고
+    cid = str(item.get("conditionId") or "")
+    if cid:
+        return "NEW" if cid.startswith("1") else "USED"
+    return "NEW" if "NEW" in (item.get("condition") or "").upper() else "USED"
 
-def fetch_and_sync_ebay_deals():
-    token = get_ebay_access_token()
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
-        "X-EBAY-C-ENDUSERCTX": f"affiliateCampaignId={EBAY_CAMPAIGN_ID},affiliateReferenceId=traildeal"
+
+def item_to_row(item, target):
+    title = item.get("title", "")
+    price = float((item.get("price") or {}).get("value") or 0)
+    ship_opts = item.get("shippingOptions") or []
+    shipping = float(((ship_opts[0].get("shippingCost") or {}).get("value")) or 0) if ship_opts else 0.0
+    raw_url = item.get("itemWebUrl", "")
+    return {
+        "external_id": f"ebay_{item.get('itemId')}",
+        "sty_code": target["sty"],
+        "model_name_kr": target["kr_name"],
+        "title": title,
+        "condition": parse_condition(item),
+        "platform": "eBay (US)",
+        "origin_country": "US",
+        "price_foreign": price,
+        "local_shipping": shipping,
+        "price_krw_direct": landed_cost_krw("US", price, shipping),
+        "size": extract_size(title),
+        "color": None,
+        "image_url": (item.get("image") or {}).get("imageUrl"),
+        "affiliate_url": build_affiliate_url("ebay", raw_url, item.get("itemAffiliateWebUrl")),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    collected_items = []
-    for target in TARGET_QUERIES:
-        search_url = "https://api.ebay.com/buy/browse/v1/item_summary/search"
-        params = {"q": target["query"], "limit": 10, "filter": "buyingOptions:{FIXED_PRICE},price:[40..280],priceCurrency:USD"}
-        res = requests.get(search_url, headers=headers, params=params, timeout=15)
-        if res.status_code != 200: continue
-        for item in res.json().get("itemSummaries", []):
-            raw_cond = item.get("condition", "Used").upper()
-            condition = "NEW" if "NEW" in raw_cond else "USED"
-            price_val = float(item.get("price", {}).get("value", 0))
-            shipping_opts = item.get("shippingOptions", [])
-            shipping_val = float(shipping_opts[0].get("shippingCost", {}).get("value", 0)) if shipping_opts else 0.0
-            raw_url = item.get("itemWebUrl", "")
-            collected_items.append({
-                "external_id": f"ebay_{item.get('itemId')}",
-                "sty_code": target["sty"],
-                "model_name_kr": target["kr_name"],
-                "title": item.get("title", ""),
-                "condition": condition,
-                "platform": "eBay (US)",
-                "origin_country": "US",
-                "price_foreign": price_val,
-                "local_shipping": shipping_val,
-                "size": extract_size_from_title(item.get("title", "")),
-                "image_url": item.get("image", {}).get("imageUrl"),
-                "affiliate_url": item.get("itemAffiliateWebUrl") or build_affiliate_url(raw_url),
-                "updated_at": datetime.utcnow().isoformat()
-            })
-    print(f"[{datetime.now()}] 총 {len(collected_items)}건 수집 완료!")
-    if SUPABASE_URL.startswith("http") and collected_items:
-        sb_headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"}
-        sb_res = requests.post(f"{SUPABASE_URL}/rest/v1/deals", headers=sb_headers, json=collected_items, timeout=15)
-        print("Supabase DB 동기화 상태:", sb_res.status_code)
+
+
+def collect():
+    token = get_token()
+    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"}
+    if EBAY_CAMPAIGN_ID:
+        # 응답에 itemAffiliateWebUrl(공식 제휴 링크)을 받기 위한 헤더
+        headers["X-EBAY-C-ENDUSERCTX"] = f"affiliateCampaignId={EBAY_CAMPAIGN_ID},affiliateReferenceId=traildeal"
+
+    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0}
+    for t in TARGETS:
+        res = requests.get(SEARCH_URL, headers=headers, timeout=15, params={
+            "q": t["query"],
+            "limit": 50,
+            "filter": "buyingOptions:{FIXED_PRICE},price:[40..400],priceCurrency:USD,itemLocationCountry:US",
+        })
+        if res.status_code != 200:
+            print(f"  [{t['sty']}] 검색 실패 HTTP {res.status_code}: {res.text[:200]}")
+            continue
+        items = res.json().get("itemSummaries", [])
+        kept = 0
+        for item in items:
+            title_u = (item.get("title") or "").upper()
+            if not all(w in title_u for w in t["must"]):
+                skipped["제목 불일치"] += 1
+                continue
+            if is_excluded_title(title_u):
+                skipped["여성/아동"] += 1
+                continue
+            if any(re.search(rf"\b{re.escape(w)}\b", title_u) for w in t.get("exclude", [])):
+                skipped["다른 제품"] += 1
+                continue
+            other_sty = [n for n in re.findall(r"\b(\d{5})\b", title_u) if n not in t.get("sty_family", [t["sty"]])]
+            if other_sty:
+                skipped["다른 STY"] += 1
+                continue
+            row = item_to_row(item, t)
+            rows[row["external_id"]] = row  # 같은 매물 중복 제거
+            kept += 1
+        print(f"  [{t['sty']}] {t['kr_name']}: 검색 {len(items)}건 → 채택 {kept}건")
+    print(f"  제외: {skipped}")
+    return list(rows.values())
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    print(f"[{datetime.now():%Y-%m-%d %H:%M}] eBay 수집 시작")
+    run_started = datetime.now(timezone.utc).isoformat()
+    rows = collect()
+    unknown = sum(1 for r in rows if r["size"] == "N/A")
+    print(f"총 {len(rows)}건 (사이즈 미확인 {unknown}건)")
+    if args.dry_run:
+        for r in rows[:10]:
+            print(f"  {r['sty_code']} {r['condition']:4} {r['size']:4} ${r['price_foreign']:.2f} "
+                  f"→ {r['price_krw_direct']:,}원  {r['title'][:60]}")
+        return
+    try:
+        n = upsert_deals(rows)
+        print(f"Supabase 저장 완료: {n}건")
+        if rows:  # 검색이 통째로 실패했을 때 전부 지우지 않도록
+            gone = delete_stale_deals("eBay (US)", run_started)
+            print(f"이번 수집에 없는 매물 삭제 (판매 완료·종료 등): {gone}건")
+    except SupabaseError as e:
+        sys.exit(str(e))
+
 
 if __name__ == "__main__":
-    fetch_and_sync_ebay_deals()
+    main()

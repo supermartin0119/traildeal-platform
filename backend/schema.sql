@@ -1,4 +1,4 @@
-﻿CREATE TABLE public.deals (
+CREATE TABLE public.deals (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   external_id TEXT UNIQUE NOT NULL,
   sty_code TEXT NOT NULL,
@@ -20,3 +20,13 @@
 );
 CREATE INDEX idx_deals_sty_code ON public.deals(sty_code);
 CREATE INDEX idx_deals_created_at ON public.deals(created_at DESC);
+
+-- RLS: 비로그인 포함 읽기 전용 공개 (Supabase에 적용 완료)
+ALTER TABLE public.deals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public read access" ON public.deals
+  FOR SELECT TO anon, authenticated USING (true);
+
+-- 테이블 권한: RLS 정책만으로는 부족하고 anon 역할에 SELECT 권한이 있어야 함
+-- (이 프로젝트는 새 테이블을 Data API에 자동 공개하지 않음 → 없으면 42501 permission denied, 2026-12-11 확인)
+GRANT SELECT ON public.deals TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.deals TO service_role;  -- 백엔드 수집기(sb_secret)

@@ -1,0 +1,145 @@
+"""백엔드 공통: 환경변수, Supabase REST, 원화 실구매가 계산, 사이즈 추출."""
+import math
+import os
+import re
+
+import requests
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").rstrip("/")
+# 신규 키(sb_secret_...) 기준. 예전 이름도 허용
+SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or ""
+EXCHANGE_RATE = float(os.getenv("EXCHANGE_RATE") or 1435)
+
+# ---------------------------------------------------------------- Supabase
+class SupabaseError(RuntimeError):
+    pass
+
+
+def _sb_headers(extra=None):
+    if not SUPABASE_URL.startswith("http") or not SUPABASE_KEY:
+        raise SupabaseError("backend/.env 에 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 가 필요합니다.")
+    # 신규 API 키는 JWT가 아니므로 apikey 헤더로만 보낸다 (Supabase 문서 권장)
+    h = {"apikey": SUPABASE_KEY, "Content-Type": "application/json"}
+    if extra:
+        h.update(extra)
+    return h
+
+
+def _check(res, what):
+    if res.status_code >= 300:
+        hint = ""
+        if '"42501"' in res.text:
+            hint = "\n → 테이블 권한 없음. Supabase SQL Editor에서 backend/schema.sql 의 GRANT 문을 실행하세요."
+        raise SupabaseError(f"{what} 실패 HTTP {res.status_code}: {res.text[:300]}{hint}")
+    return res
+
+
+def upsert_deals(rows):
+    """external_id 기준 upsert. 반환: 보낸 건수"""
+    if not rows:
+        return 0
+    res = requests.post(
+        f"{SUPABASE_URL}/rest/v1/deals",
+        params={"on_conflict": "external_id"},
+        headers=_sb_headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+        json=rows,
+        timeout=20,
+    )
+    _check(res, "deals upsert")
+    return len(rows)
+
+
+def delete_deals_by_prefix(prefix):
+    """external_id 가 prefix 로 시작하는 행 삭제. 반환: 삭제 건수"""
+    res = requests.delete(
+        f"{SUPABASE_URL}/rest/v1/deals",
+        params={"external_id": f"like.{prefix}*"},
+        headers=_sb_headers({"Prefer": "return=representation"}),
+        timeout=20,
+    )
+    _check(res, "deals 삭제")
+    return len(res.json())
+
+
+def delete_stale_deals(platform, before_iso):
+    """해당 플랫폼에서 before_iso 이전에 마지막으로 확인된 매물 삭제 (판매 완료·종료·조건 이탈). 반환: 삭제 건수"""
+    res = requests.delete(
+        f"{SUPABASE_URL}/rest/v1/deals",
+        params={"platform": f"eq.{platform}", "updated_at": f"lt.{before_iso}", "select": "external_id"},
+        headers=_sb_headers({"Prefer": "return=representation"}),
+        timeout=20,
+    )
+    _check(res, "오래된 deals 삭제")
+    return len(res.json())
+
+
+def count_deals(prefix=None):
+    params = {"select": "external_id"}
+    if prefix:
+        params["external_id"] = f"like.{prefix}*"
+    res = requests.get(f"{SUPABASE_URL}/rest/v1/deals", params=params, headers=_sb_headers(), timeout=20)
+    _check(res, "deals 조회")
+    return len(res.json())
+
+
+# ---------------------------------------------------------------- 가격 계산
+# frontend/src/utils/calculators.ts 와 같은 규칙 (바꾸면 양쪽 같이)
+DUTY_FREE_LIMIT_USD = {"US": 200, "OTHER": 150}
+FORWARDER_SHIPPING_KRW = 18000  # 배대지 → 한국 국제배송비
+KR_DOMESTIC_SHIPPING_KRW = 3500
+CARD_FEE = 1.012
+DUTY_RATE = 0.13
+VAT_RATE = 0.10
+
+
+def landed_cost_krw(origin_country, price_foreign=0.0, local_shipping=0.0, price_krw_direct=0,
+                    exchange_rate=EXCHANGE_RATE):
+    """관부가세·배송비 포함 최종 실구매가(원)."""
+    if origin_country == "KR":
+        return int(price_krw_direct or 0) + KR_DOMESTIC_SHIPPING_KRW
+    total_foreign = float(price_foreign or 0) + float(local_shipping or 0)
+    item_krw = math.ceil(total_foreign * exchange_rate * CARD_FEE)
+    if total_foreign <= DUTY_FREE_LIMIT_USD.get(origin_country, 150):
+        return item_krw + FORWARDER_SHIPPING_KRW
+    taxable = total_foreign * exchange_rate + FORWARDER_SHIPPING_KRW
+    duty = math.floor(taxable * DUTY_RATE / 10) * 10
+    vat = math.floor((taxable + duty) * VAT_RATE / 10) * 10
+    return item_krw + FORWARDER_SHIPPING_KRW + duty + vat
+
+
+# ---------------------------------------------------------------- 사이즈
+UNKNOWN_SIZE = "N/A"  # 화면에는 "사이즈 확인 필요"로 표시
+
+# "X LARGE"/"X SMALL" 은 넣지 않는다 — "Retro-X Large" 를 XL 로 오인
+_SIZE_PATTERNS = [
+    ("XXL", r"\b(XXL|2XL|XX-LARGE|XX LARGE)\b"),
+    ("XL", r"\b(XL|X-LARGE|EXTRA LARGE|EXTRA-LARGE)\b"),
+    ("XS", r"\b(XS|X-SMALL|EXTRA SMALL|EXTRA-SMALL)\b"),
+    ("L", r"\bLARGE\b"),
+    ("M", r"\bMEDIUM\b"),
+    ("S", r"\bSMALL\b"),
+]
+# 한 글자 사이즈(S/M/L)는 오탐이 많아 'Size M', 'Sz L', "Men's M", '- M', 끝의 ' M' 같은 문맥에서만 인정
+_SINGLE = r"(?:\bSIZE\s*|\bSZ\.?\s*|\bMEN'?S\s+|\s[-/|,]\s*)([SML])\b|\s([SML])$"
+
+
+def extract_size(title: str) -> str:
+    t = (title or "").upper().replace("’", "'")
+    for size, pat in _SIZE_PATTERNS:
+        if re.search(pat, t):
+            return size
+    m = re.search(_SINGLE, t.strip())
+    if m:
+        return m.group(1) or m.group(2)
+    return UNKNOWN_SIZE
+
+
+# 남성 모델 기준 사이즈표를 쓰므로 여성·아동용은 수집하지 않는다
+EXCLUDE_TITLE = re.compile(r"\b(WOMEN|WOMEN'?S|WMNS|WOMANS?|LADIES|GIRLS?|BOYS?|KIDS?|YOUTH|TODDLER|BABY|INFANT)\b")
+
+
+def is_excluded_title(title: str) -> bool:
+    return bool(EXCLUDE_TITLE.search((title or "").upper().replace("’", "'")))
