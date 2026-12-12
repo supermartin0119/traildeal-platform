@@ -50,4 +50,5 @@
 1. **EPN(eBay Partner Network) 가입** — 사용자가 직접 가입(명의: 본인 vs 배우자 사업자 결정, 세무 상담 권장). 승인 후 캠페인 ID → `backend/.env` `EBAY_CAMPAIGN_ID` + GitHub Secret `EBAY_CAMPAIGN_ID` (Claude가 입력, 값 출력 금지).
 2. **다른 판매처 연결 검토** — 공식 피드/API만(스크래핑 금지). 후보: AvantLink·Impact 등 제휴 네트워크의 상품 피드(Backcountry, REI 등). 각 네트워크 가입·광고주 승인 조건, 피드 약관(가격 표시 갱신 주기 등)을 공식 문서로 먼저 확인. Moosejaw는 운영 여부 재확인 필요.
 3. ~~도메인 연결~~ 완료 (gotraildeal.com, Cloudflare Workers).
+   - 남은 정리: 며칠(2026-12-12부터) 문제없으면 Vercel 프로젝트의 Git 자동 배포 끄기·도메인 해제 (프로젝트는 되돌리기용으로 유지).
 4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, GitHub Variable `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1` + 구매대행 API용 서버 비밀값을 Worker secret으로(`wrangler secret put`), 텔레그램 키.
