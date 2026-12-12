@@ -41,6 +41,7 @@ export const PATAGONIA: BrandConfig = {
   models: {
     "23056": {
       name: "클래식 레트로-X 자켓",
+      jpQuery: "パタゴニア レトロX ジャケット",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 389000,
       currentSty: "23057",
@@ -51,6 +52,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "25450": {
       name: "신칠라 스냅-티 풀오버",
+      jpQuery: "パタゴニア シンチラ スナップT",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 239000,
       currentSty: "25551",
@@ -61,6 +63,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "85240": {
       name: "토렌트쉘 3L 레인 자켓",
+      jpQuery: "パタゴニア トレントシェル 3L",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 319000,
       currentSty: "85241",
@@ -71,6 +74,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "84674": {
       name: "다운 스웨터 자켓",
+      jpQuery: "パタゴニア ダウンセーター",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 479000,
       currentSty: "84675",
@@ -81,6 +85,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "84213": {
       name: "나노 퍼프 재킷",
+      jpQuery: "パタゴニア ナノパフ ジャケット",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 379000,
       currentSty: "84213",
@@ -90,6 +95,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "25528": {
       name: "베터 스웨터 재킷",
+      jpQuery: "パタゴニア ベターセーター ジャケット",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 259000,
       currentSty: "25528",
@@ -99,6 +105,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "85501": {
       name: "피츠로이 다운 후디",
+      jpQuery: "パタゴニア フィッツロイ ダウン フーディ",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 699000,
       currentSty: "85501",
@@ -108,6 +115,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "84587": {
       name: "피츠로이 다운 재킷",
+      jpQuery: "パタゴニア フィッツロイ ダウン ジャケット",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 659000,
       currentSty: "84587",
@@ -117,6 +125,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "22802": {
       name: "레트로 파일 재킷",
+      jpQuery: "パタゴニア レトロパイル ジャケット",
       fitType: "레귤러 핏 (공식)",
       domesticPrice: 249000,
       currentSty: "22802",
@@ -126,6 +135,7 @@ export const PATAGONIA: BrandConfig = {
     },
     "40256": {
       name: "R1 에어 풀집 후디",
+      jpQuery: "パタゴニア R1エア フルジップ フーディ",
       fitType: "슬림 핏 (공식)",
       domesticPrice: 279000,
       currentSty: "40256",

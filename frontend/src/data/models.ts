@@ -10,6 +10,8 @@ export interface ModelInfo {
   officialFit?: "Regular" | "Slim" | "Relaxed";
   /** 공식몰 상품 페이지 */
   officialUrl?: string;
+  /** 일본 중고(메루카리) 검색어. Buyee 검색 링크용 — 가격 수집은 하지 않는다 */
+  jpQuery?: string;
   /** 대표 이미지. 실제 제품 사진이 아니면 비워 둔다 */
   defaultImage: string;
 }

@@ -36,6 +36,13 @@ const NAV: { id: View; label: string }[] = [
   { id: "SIZE", label: "사이즈 가이드" },
 ];
 
+/**
+ * Buyee 메루카리 검색 링크. 제휴(Indoleads) 승인 전이라 일반 링크.
+ * 승인되면 Indoleads 딥링크 형식으로 감싸고 rel 의 nofollow 는 sponsored 로 바꾼다.
+ */
+const buyeeSearchUrl = (q: string) =>
+  `https://buyee.jp/mercari/search?keyword=${encodeURIComponent(q)}`;
+
 const won = (n: number) => `${n.toLocaleString()}원`;
 
 /** 브랜드 페이지 (/<slug>): 매물 보기 · 사이즈 가이드 */
@@ -110,6 +117,7 @@ export default function BrandHome({ slug }: { slug: string }) {
   }, [userSpec]);
 
   const isShoe = brand.sizing === "shoe";
+  const jpModels = Object.entries(brand.models).filter(([, m]) => m.jpQuery);
   const mySize = isShoe
     ? mmToUsMen(userSpec.shoeMm ?? 0)
     : sizeForChest(brand.sizeChart, userSpec.bodyChest);
@@ -459,6 +467,34 @@ export default function BrandHome({ slug }: { slug: string }) {
                 </button>
                 을 꼭 확인하세요.
               </div>
+            )}
+
+            {jpModels.length > 0 && (
+              <details className="mb-6 text-sm border border-stone-200 rounded-md px-4 py-3 text-stone-600 leading-relaxed">
+                <summary className="cursor-pointer font-semibold text-stone-900">
+                  일본 중고 시세도 보기 (Buyee · 메루카리)
+                </summary>
+                <p className="mt-2">
+                  일본 중고 매물이 더 쌀 때가 있습니다. 모델을 누르면 일본
+                  구매대행 서비스 Buyee의 메루카리 검색 결과가 열립니다. 이
+                  사이트의 가격 비교에는 포함되지 않으며, Buyee 수수료·일본 내
+                  배송비·국제배송비가 따로 들고 일본 발송은 $150까지 면세입니다.
+                  개인 판매자 상품이라 정품 보증이 없습니다.
+                </p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {jpModels.map(([key, m]) => (
+                    <a
+                      key={key}
+                      href={buyeeSearchUrl(m.jpQuery!)}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="px-2.5 py-1 border border-stone-300 rounded-md text-xs hover:border-stone-900 hover:text-stone-900"
+                    >
+                      {m.name} ↗
+                    </a>
+                  ))}
+                </div>
+              </details>
             )}
 
             {brand.officialStores && brand.officialStores.length > 0 && (
