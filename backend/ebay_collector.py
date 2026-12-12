@@ -24,6 +24,7 @@ EBAY_CAMPAIGN_ID = _env("EBAY_CAMPAIGN_ID")
 
 TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
 SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
+FORWARDER_ZIP = "19720"  # 배대지 밀집 지역(델라웨어 뉴캐슬). 배송비·정품 보증 필터 기준 주소
 
 # query: eBay 검색어 / must: 제목에 모두 있어야 하는 단어 / exclude: 하나라도 있으면 제외 (모두 대문자 비교)
 # sty_family: 제목에 STY 품번이 적혀 있을 때 허용하는 품번 (그 밖의 5자리 품번이 있으면 다른 모델로 보고 제외)
@@ -120,11 +121,20 @@ def parse_condition(item):
     return "NEW" if "NEW" in (item.get("condition") or "").upper() else "USED"
 
 
+def shipping_usd(item):
+    """미국 내(배대지까지) 배송비. 값이 없으면 None — 0원(무료)으로 보지 않는다.
+    착불(CALCULATED)은 요청 헤더 contextualLocation(배대지 우편번호)이 있어야 금액이 온다."""
+    for opt in item.get("shippingOptions") or []:
+        cost = (opt.get("shippingCost") or {}).get("value")
+        if cost is not None:
+            return float(cost)
+    return None
+
+
 def item_to_row(item, target):
     title = item.get("title", "")
     price = float((item.get("price") or {}).get("value") or 0)
-    ship_opts = item.get("shippingOptions") or []
-    shipping = float(((ship_opts[0].get("shippingCost") or {}).get("value")) or 0) if ship_opts else 0.0
+    shipping = shipping_usd(item)
     raw_url = item.get("itemWebUrl", "")
     return {
         "external_id": f"ebay_{item.get('itemId')}",
@@ -136,7 +146,8 @@ def item_to_row(item, target):
         "origin_country": "US",
         "price_foreign": price,
         "local_shipping": shipping,
-        "price_krw_direct": landed_cost_krw("US", price, shipping),
+        "price_krw_direct": landed_cost_krw("US", price, shipping,
+                                           kind="shoe" if target.get("size_kind") == "shoe" else "apparel"),
         "size": extract_shoe_size(title) if target.get("size_kind") == "shoe" else extract_size(title),
         "color": None,
         "image_url": (item.get("image") or {}).get("imageUrl"),
@@ -147,18 +158,21 @@ def item_to_row(item, target):
 
 def collect():
     token = get_token()
-    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"}
+    # contextualLocation: 배대지(델라웨어 19720) 기준 배송비. 없으면 착불(CALCULATED) 매물의 배송비가 비어 온다
+    ctx = [f"contextualLocation=country%3DUS%2Czip%3D{FORWARDER_ZIP}"]
     if EBAY_CAMPAIGN_ID:
-        # 응답에 itemAffiliateWebUrl(공식 제휴 링크)을 받기 위한 헤더
-        headers["X-EBAY-C-ENDUSERCTX"] = f"affiliateCampaignId={EBAY_CAMPAIGN_ID},affiliateReferenceId=traildeal"
+        # 응답에 itemAffiliateWebUrl(공식 제휴 링크)을 받기 위한 값
+        ctx = [f"affiliateCampaignId={EBAY_CAMPAIGN_ID}", "affiliateReferenceId=traildeal"] + ctx
+    headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
+               "X-EBAY-C-ENDUSERCTX": ",".join(ctx)}
 
-    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0}
+    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0, "배송비 미확인": 0}
     for t in TARGETS + NB_TARGETS:
         flt = (f"buyingOptions:{{FIXED_PRICE}},price:[{t.get('min_usd', 40)}..{t.get('max_usd', 400)}],"
                "priceCurrency:USD,itemLocationCountry:US")
         if t.get("ag"):
-            # 정품 보증 필터는 배송지(미국 우편번호)가 있어야 동작한다. 19720 = 델라웨어(배대지 밀집 지역)
-            flt += ",conditions:{NEW},qualifiedPrograms:{AUTHENTICITY_GUARANTEE},deliveryCountry:US,deliveryPostalCode:19720"
+            # 정품 보증 필터는 배송지(미국 우편번호)가 있어야 동작한다
+            flt += ",conditions:{NEW},qualifiedPrograms:{AUTHENTICITY_GUARANTEE},deliveryCountry:US,deliveryPostalCode:" + FORWARDER_ZIP
         params = {"q": t["query"], "limit": 50 if not t.get("ag") else 100, "filter": flt}
         if t.get("category_ids"):
             params["category_ids"] = t["category_ids"]
@@ -191,6 +205,9 @@ def collect():
                 if n not in t.get("sty_family", [t["sty"]])]
             if other_sty:
                 skipped["다른 STY"] += 1
+                continue
+            if shipping_usd(item) is None:
+                skipped["배송비 미확인"] += 1  # 배대지로 못 보내는 매물(픽업 전용 등)일 수 있다
                 continue
             row = item_to_row(item, t)
             rows[row["external_id"]] = row  # 같은 매물 중복 제거

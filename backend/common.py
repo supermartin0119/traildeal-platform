@@ -106,7 +106,8 @@ def count_deals(prefix=None):
 # ---------------------------------------------------------------- 가격 계산
 # frontend/src/utils/calculators.ts 와 같은 규칙 (바꾸면 양쪽 같이)
 DUTY_FREE_LIMIT_USD = {"US": 200, "OTHER": 150}
-FORWARDER_SHIPPING_KRW = 18000  # 배대지 → 한국 국제배송비
+# 배대지(델라웨어) → 한국 국제배송비 추정. 의류 2~3lb, 신발은 박스 포함 4~5lb (2026-12 배대지 요금 확인)
+FORWARDER_SHIPPING_KRW = {"apparel": 18000, "shoe": 23000}
 KR_DOMESTIC_SHIPPING_KRW = 3500
 CARD_FEE = 1.012
 DUTY_RATE = 0.13
@@ -114,18 +115,19 @@ VAT_RATE = 0.10
 
 
 def landed_cost_krw(origin_country, price_foreign=0.0, local_shipping=0.0, price_krw_direct=0,
-                    exchange_rate=EXCHANGE_RATE):
-    """관부가세·배송비 포함 최종 실구매가(원)."""
+                    exchange_rate=EXCHANGE_RATE, kind="apparel"):
+    """관부가세·배송비 포함 최종 실구매가(원). kind: apparel | shoe (국제배송비 기준)"""
     if origin_country == "KR":
         return int(price_krw_direct or 0) + KR_DOMESTIC_SHIPPING_KRW
     total_foreign = float(price_foreign or 0) + float(local_shipping or 0)
     item_krw = math.ceil(total_foreign * exchange_rate * CARD_FEE)
+    intl = FORWARDER_SHIPPING_KRW[kind]
     if total_foreign <= DUTY_FREE_LIMIT_USD.get(origin_country, 150):
-        return item_krw + FORWARDER_SHIPPING_KRW
-    taxable = total_foreign * exchange_rate + FORWARDER_SHIPPING_KRW
+        return item_krw + intl
+    taxable = total_foreign * exchange_rate + intl
     duty = math.floor(taxable * DUTY_RATE / 10) * 10
     vat = math.floor((taxable + duty) * VAT_RATE / 10) * 10
-    return item_krw + FORWARDER_SHIPPING_KRW + duty + vat
+    return item_krw + intl + duty + vat
 
 
 # ---------------------------------------------------------------- 사이즈

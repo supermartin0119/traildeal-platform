@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { calculateLandedCost } from "@/utils/calculators";
+import Link from "next/link";
+import { calculateLandedCost, FORWARDER_SHIPPING_KRW } from "@/utils/calculators";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useFx } from "@/hooks/useFx";
@@ -17,6 +18,9 @@ export default function Calculator() {
   const [calcCountry, setCalcCountry] = useState<"US" | "OTHER">("US");
   const [calcPrice, setCalcPrice] = useState(185);
   const [calcShipping, setCalcShipping] = useState(0);
+  const [calcForwarder, setCalcForwarder] = useState<number>(
+    FORWARDER_SHIPPING_KRW.apparel,
+  );
 
   const calcResult = useMemo(() => {
     return calculateLandedCost(
@@ -27,8 +31,9 @@ export default function Calculator() {
         localShipping: Number(calcShipping) || 0,
       },
       exchangeRate,
+      Math.max(0, Number(calcForwarder) || 0),
     );
-  }, [calcCountry, calcPrice, calcShipping, exchangeRate]);
+  }, [calcCountry, calcPrice, calcShipping, calcForwarder, exchangeRate]);
 
   const inputCls =
     "w-full h-10 border border-stone-300 rounded-md px-3 text-sm bg-white focus:outline-none focus:border-stone-900";
@@ -82,6 +87,38 @@ export default function Calculator() {
             </div>
           </div>
 
+          <div className="mt-4 max-w-xs">
+            <label className={labelCls}>국제배송비 (배대지 → 한국, 원)</label>
+            <input
+              type="number"
+              value={calcForwarder}
+              onChange={(e) => setCalcForwarder(Number(e.target.value))}
+              className={inputCls}
+            />
+            <div className="flex gap-2 mt-1.5 text-[11px]">
+              {(
+                [
+                  ["의류", FORWARDER_SHIPPING_KRW.apparel],
+                  ["신발", FORWARDER_SHIPPING_KRW.shoe],
+                ] as const
+              ).map(([label, v]) => (
+                <button
+                  key={label}
+                  onClick={() => setCalcForwarder(v)}
+                  className="px-2 py-0.5 border border-stone-300 rounded hover:border-stone-900"
+                >
+                  {label} {v.toLocaleString()}원
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-stone-500 mt-1.5">
+              이용하는 배대지 요금표의 금액으로 바꿔 넣으세요.{" "}
+              <Link href="/forwarder" className="underline">
+                배대지 요금 안내
+              </Link>
+            </p>
+          </div>
+
           <div className="mt-8 border-t border-stone-200 pt-6">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
@@ -99,7 +136,7 @@ export default function Calculator() {
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-stone-500">배송대행비</dt>
+                <dt className="text-stone-500">국제배송비 (배대지)</dt>
                 <dd>{won(calcResult.intlShipping)}</dd>
               </div>
               <div className="flex justify-between">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRANDS } from "@/data/brands";
 import type { Fx } from "@/hooks/useFx";
+import { FORWARDER_SHIPPING_KRW } from "@/utils/calculators";
 
 interface Props {
   fx: Fx;
@@ -15,9 +16,16 @@ export default function SiteFooter({ fx, showPrivacy }: Props) {
         <p className="text-stone-700 font-semibold">TrailDeal</p>
         <p>
           가격은 기준 환율 {Math.round(fx.rate).toLocaleString()}원
-          {fx.date ? `(${fx.date})` : ""}, 배송대행비 18,000원, 카드 수수료
-          1.2%를 넣어 계산한 추정치입니다. 매물 정보는 몇 시간마다 갱신되며
-          판매 상태는 판매처에서 확인하세요.
+          {fx.date ? `(${fx.date})` : ""}, 미국 배대지(델라웨어) 기준 미국 내
+          배송비, 국제배송비 의류{" "}
+          {FORWARDER_SHIPPING_KRW.apparel.toLocaleString()}원·신발{" "}
+          {FORWARDER_SHIPPING_KRW.shoe.toLocaleString()}원, 카드 수수료 1.2%를
+          넣어 계산한 추정치입니다 (
+          <Link href="/forwarder" className="underline hover:text-stone-900">
+            계산 방법
+          </Link>
+          ). 매물 정보는 몇 시간마다 갱신되며 판매 상태는 판매처에서
+          확인하세요.
         </p>
         {showPrivacy && (
           <p>

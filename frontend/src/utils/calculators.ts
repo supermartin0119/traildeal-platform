@@ -17,6 +17,14 @@ export const FALLBACK_EXCHANGE_RATE =
 /** 국내 중고 직거래 택배비 (backend/common.py KR_DOMESTIC_SHIPPING_KRW 와 같게) */
 export const KR_DOMESTIC_SHIPPING_KRW = 3500;
 
+/**
+ * 배대지(미국 델라웨어) → 한국 국제배송비 추정 (backend/common.py FORWARDER_SHIPPING_KRW 와 같게).
+ * 2026-12 확인: 의류 2~3lb 는 저가 배대지 약 1.4만원 ~ 몰테일 약 2.5만원, 신발은 박스 포함 4~5lb(부피무게).
+ * 배대지마다 다르므로 중간값으로 잡은 추정치다. 안내: /forwarder
+ */
+export const FORWARDER_SHIPPING_KRW = { apparel: 18000, shoe: 23000 } as const;
+export type ShippingKind = keyof typeof FORWARDER_SHIPPING_KRW;
+
 export interface LandedCostResult {
   totalKrw: number;
   isDutyFree: boolean;
@@ -37,6 +45,8 @@ export function calculateLandedCost(
     priceKrwDirect?: number;
   },
   exchangeRate = FALLBACK_EXCHANGE_RATE,
+  /** 국제배송비(원). 없으면 모델의 브랜드(의류/신발) 기준 추정치 */
+  forwarderKrw?: number,
 ): LandedCostResult {
   // 국내 정가를 모르는 모델은 할인율·절약액을 0으로 (임의 기준가로 부풀리지 않음)
   const domesticPrice = findModel(deal.styCode)?.model.domesticPrice ?? 0;
@@ -64,7 +74,9 @@ export function calculateLandedCost(
   const totalForeign = (deal.priceForeign || 0) + (deal.localShipping || 0);
   const limitUsd = deal.originCountry === "US" ? 200 : 150;
   const itemKrw = Math.ceil(totalForeign * exchangeRate * 1.012);
-  const intlShipping = 18000;
+  const kind: ShippingKind =
+    findModel(deal.styCode)?.brand.sizing === "shoe" ? "shoe" : "apparel";
+  const intlShipping = forwarderKrw ?? FORWARDER_SHIPPING_KRW[kind];
 
   if (totalForeign <= limitUsd) {
     const total = itemKrw + intlShipping;
@@ -79,7 +91,7 @@ export function calculateLandedCost(
       badgeText: "관부가세 없음",
     };
   } else {
-    const taxableBase = totalForeign * exchangeRate + 18000;
+    const taxableBase = totalForeign * exchangeRate + intlShipping;
     const duty = Math.floor((taxableBase * 0.13) / 10) * 10;
     const vat = Math.floor(((taxableBase + duty) * 0.1) / 10) * 10;
     const totalTax = duty + vat;

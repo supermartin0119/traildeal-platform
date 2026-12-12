@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
 import { sizeForChest, mmToUsMen, shoeSizeLabel, usMenToMm } from "@/data/models";
 import { getBrand } from "@/data/brands";
 import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
@@ -263,7 +264,13 @@ export default function BrandHome({ slug }: { slug: string }) {
               </h1>
               <p className="text-stone-500 mt-2 text-sm sm:text-base">
                 관부가세와 배송비까지 더한 최종 가격으로, 국내 정가보다 싼
-                매물만 모았습니다.
+                매물만 모았습니다. 가격은 미국 배대지로 받는 기준입니다{" "}
+                <Link
+                  href="/forwarder"
+                  className="underline underline-offset-4 hover:text-stone-900"
+                >
+                  (계산 방법)
+                </Link>
               </p>
             </section>
 
@@ -556,7 +563,19 @@ export default function BrandHome({ slug }: { slug: string }) {
                         {item.calc.isDutyFree
                           ? "관부가세 없음"
                           : `관부가세 ${won(item.calc.duty + item.calc.vat)} 포함`}
-                        {" · 배송비 포함"}
+                        {item.originCountry === "KR" ? (
+                          " · 택배비 포함"
+                        ) : (
+                          <>
+                            {" · "}
+                            <Link
+                              href="/forwarder"
+                              className="underline decoration-dotted underline-offset-2 hover:text-stone-900"
+                            >
+                              배대지 배송비 포함
+                            </Link>
+                          </>
+                        )}
                       </div>
                       {item.modelInfo && (
                         <div className="text-xs text-stone-500 mt-0.5">
@@ -579,8 +598,8 @@ export default function BrandHome({ slug }: { slug: string }) {
                           <div className="text-[11px] text-stone-400 mt-0.5">
                             현지가 ${item.priceForeign.toFixed(2)}
                             {item.localShipping
-                              ? ` + 현지배송 $${item.localShipping.toFixed(2)}`
-                              : ""}
+                              ? ` + 미국 내 배송 $${item.localShipping.toFixed(2)}`
+                              : " · 미국 내 배송 무료"}
                           </div>
                         )}
                     </div>
