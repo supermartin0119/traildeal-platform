@@ -46,7 +46,11 @@
 - 환율: Frankfurter v2 자동 (/api/fx, 수집기). 사이즈: 공식 남성 신체 사이즈표 + 몸 가슴둘레 입력. 비공식 실측표는 삭제.
 - 화면: 매물 보기 / 사이즈 가이드 / 관부가세 계산기. 구매대행·개인정보처리방침은 플래그로 꺼 둠.
 
+- 2026-12-12 브랜드별 구조로 변경 (커밋 0299496): /patagonia, 헤더 브랜드 탭, /calculator. / → /patagonia 임시 307. 브랜드 추가 방법은 CLAUDE.md §6.
+- Impact 마켓플레이스 신청 거부(2026-12-12) → docs/AFFILIATE_APPLICATIONS.md.
+
 ## 7. 다음 할 일 (2026-12-12~)
+0. **아크테릭스 추가** (대표 모델 5~10개, 국내 공식몰 정가·사이즈표 확인값만, 가품 많은 Beta·Atom 주의) → 노스페이스(국내·미국 공통 판매 모델만). 브랜드 2개가 되면 / 에 브랜드 목록 페이지.
 1. ~~EPN 가입~~ 완료 (2026-12-12, 개인 명의 Wooshin Lim, 표시 이름 TrailDeal, 통화 USD). 캠페인 `default` ID 5339279713 → `backend/.env`·GitHub Secret `EBAY_CAMPAIGN_ID` 반영, 수집 후 매물 240건 모두 공식 제휴 링크(campid) 확인. 조건: 의류 4%, 클릭 후 1일, 마지막 클릭.
    - 2026-12-12 Finance Settings: Billing·Tax Information(간접세 미등록) 완료, Tax Documents W-8BEN(개인, 한미 조약 혜택) 제출 → In Review. Payout Information(계좌/PayPal)은 지급 시점에 요구됨.
    - eBay 계정 소유자 이름을 여권 철자 Woosin Lim 으로 변경함(2026-12-12). EPN 쪽 이름에 반영 안 되면 EPN 지원에 문의. 남은 일(사용자): W-8BEN 검토 결과 메일 확인.
