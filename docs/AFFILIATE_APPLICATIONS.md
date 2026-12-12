@@ -15,6 +15,7 @@
   - 브랜드 계약상 Patagonia·Arc'teryx·The North Face 등은 미국 밖 직배송 불가(주문 취소)지만 "OK to purchase … with an international credit card and have the product shipped to a US address" → 배대지 주소로 구매 가능. (backcountry.com/info/brands-we-cant-ship-outside-us)
   - EU·EEA·스위스 배송 불가. 국제 주문은 관부가세 구매자 부담.
   - 제휴: Storyteller(블로그·리뷰·편집) 경로, 30일 쿠키, 상품 데이터 피드, 5영업일 내 수동 심사. 신청 링크 = Impact 브랜드 전용 app.impact.com/campaign-promo-signup/Backcountry.brand
+- **Joe's New Balance Outlet (조씨네뉴발) — 신청 보류 (2026-12-12)**: Impact 브랜드 링크(app.impact.com/campaign-promo-signup/Joes-New-Balance-Outlet.brand). 조건 2%, 주문당 최대 $50, 30일 마지막 클릭, 조건 변경 1일 통지. 약관(NB Affiliate Terms, 2026-06, New Balance Athletics 직접 계약) 1.3(p) "미국 외 기반이거나 주로 미국 외 이용자를 대상으로 하는 사이트"는 부적합 사이트 → 한국 이용자 대상인 TrailDeal은 해당. 1.3(q) 개인정보처리방침 게시 필수. 신청하면 거절되거나 승인 후에도 해지 사유라 보류. 제휴 없이 가격 데이터를 받을 방법(스크래핑 금지)도 없음.
 - **Backcountry 제휴 신청 완료 (2026-12-12, 검토 중)**: Impact 브랜드 전용 링크로 신청, 알림 "신청서는 곧 검토될 것" 수신. 공식 안내상 5영업일 내 수동 심사.
   - 조건: 8%(약관 기본 5%), 마지막 클릭 30일, 배송된 주문만, 상품권·Summit Club+·일부 자전거 브랜드 제외.
   - 약관(2026-05-06) 주의: 제휴 링크로 산 물건 재판매·상업 이용 금지(15-t, 구매대행에 제휴 링크 금지) / 개인정보처리방침 게시(14) / AI 생성 콘텐츠 사전 고지(13-b) / 피드를 외부 가격비교 엔진에 제공 금지(15-r) / "공인 판매점·공식 사이트" 표시 금지 / Backcountry 상표 검색광고·쿠폰 임의 게시 금지 / 7일 통지로 해지 가능.
