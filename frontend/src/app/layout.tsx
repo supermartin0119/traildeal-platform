@@ -15,6 +15,11 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
+        {/* Impact 파트너 웹사이트 소유권 인증 (Impact가 준 태그 그대로: value 속성) */}
+        <meta
+          name="impact-site-verification"
+          {...{ value: "fa854b40-0f6f-44db-90cb-9f082c5aff58" }}
+        />
         {/* Pretendard (SIL Open Font License) */}
         <link
           rel="stylesheet"
