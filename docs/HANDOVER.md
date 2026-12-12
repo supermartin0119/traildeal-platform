@@ -62,5 +62,5 @@
 4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, GitHub Variable `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1` + 구매대행 API용 서버 비밀값을 Worker secret으로(`wrangler secret put`), 텔레그램 키.
 
 ## 미완료 (2026-12-12 세션 끊김)
-- 살로몬·호카 조사 완료(2026-12-12) → docs/SALOMON_HOKA.md. 가격 표시 개선 완료(2026-12-12, 로컬): CALCULATED 배송비 0 버그 수정(contextualLocation, 배송비 모르는 매물 제외), 국제배송비 의류 18,000·신발 23,000, /forwarder 안내 페이지, 매물 카드·푸터·계산기에 배대지 기준 명시. 푸시 전 화면 확인
-- 뉴발란스 공식 아울렛 일반 링크 안내(officialStores) 코드는 로컬 커밋만, 푸시 전 화면 확인 필요
+- 살로몬·호카 조사 완료(2026-12-12) → docs/SALOMON_HOKA.md. 가격 표시 개선 완료(2026-12-12, 로컬): CALCULATED 배송비 0 버그 수정(contextualLocation, 배송비 모르는 매물 제외), 국제배송비 의류 18,000·신발 23,000, /forwarder 안내 페이지, 매물 카드·푸터·계산기에 배대지 기준 명시. 2026-12-12 푸시·배포 완료
+- 뉴발란스 공식 아울렛 일반 링크 안내(officialStores) 2026-12-12 푸시·배포 완료
