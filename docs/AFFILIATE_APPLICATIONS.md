@@ -15,6 +15,10 @@
   - 브랜드 계약상 Patagonia·Arc'teryx·The North Face 등은 미국 밖 직배송 불가(주문 취소)지만 "OK to purchase … with an international credit card and have the product shipped to a US address" → 배대지 주소로 구매 가능. (backcountry.com/info/brands-we-cant-ship-outside-us)
   - EU·EEA·스위스 배송 불가. 국제 주문은 관부가세 구매자 부담.
   - 제휴: Storyteller(블로그·리뷰·편집) 경로, 30일 쿠키, 상품 데이터 피드, 5영업일 내 수동 심사. 신청 링크 = Impact 브랜드 전용 app.impact.com/campaign-promo-signup/Backcountry.brand
+- **Backcountry 제휴 신청 완료 (2026-12-12, 검토 중)**: Impact 브랜드 전용 링크로 신청, 알림 "신청서는 곧 검토될 것" 수신. 공식 안내상 5영업일 내 수동 심사.
+  - 조건: 8%(약관 기본 5%), 마지막 클릭 30일, 배송된 주문만, 상품권·Summit Club+·일부 자전거 브랜드 제외.
+  - 약관(2026-05-06) 주의: 제휴 링크로 산 물건 재판매·상업 이용 금지(15-t, 구매대행에 제휴 링크 금지) / 개인정보처리방침 게시(14) / AI 생성 콘텐츠 사전 고지(13-b) / 피드를 외부 가격비교 엔진에 제공 금지(15-r) / "공인 판매점·공식 사이트" 표시 금지 / Backcountry 상표 검색광고·쿠폰 임의 게시 금지 / 7일 통지로 해지 가능.
+  - 설문 답: 홍보 방식(피드로 브랜드 페이지에 실구매가 비교 + 상품 딥링크, 배대지 이용, 쿠폰·검색광고·이메일 없음, AI 보조 문구 고지), 인플루언서 아님, 커뮤니티 파트너 아님.
 - (이전 계획) Impact 파트너 가입 (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
   → Patagonia US (Impact, 기본 8%, 상품 피드) / Backcountry (Impact, 상품 피드) 신청
 
