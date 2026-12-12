@@ -8,6 +8,9 @@
   - 웹사이트가 처음에 traildeal.com(남의 도메인)으로 잘못 들어가 인증 실패 → www.gotraildeal.com 으로 교체, 메타 태그 인증 완료(layout.tsx, 커밋 2806144). 프로필 설명은 영어 소개글로 교체.
   - 공식 거부 사유 4가지: 정보 불완전 / 매체 확인 불가 / 트래픽·도달 부족 / 약관 위반 의심. 새 사이트라 '도달 부족'일 가능성이 큼(추정).
   - 할 수 있는 것: 지원 티켓으로 재검토 요청(도메인 오기 정정 설명), 트래픽 쌓은 뒤 재신청, 브랜드 고유 가입 링크·초대로는 계정 계속 사용 가능.
+- **Patagonia US 제휴 (2026-12-12 확인, 신청 안 함)**: patagonia.com/affiliates.html "Apply Here" → Impact 브랜드 전용 신청(campaign-promo-signup/Patagonia.brand).
+  - 신청 화면 기본 조건은 **수수료 1%**(공식 페이지 안내 8%와 다름), 마지막 클릭, 60일, 프로모 코드 주문 0%.
+  - 약관(2024-04-01): **"Patagonia does not ship to Freight Forwarders under any circumstances"** → 한국 구매자의 배대지 주문은 불가. TrailDeal 독자 대상과 맞지 않아 보류. 그 밖에 쿠폰·Pro 코드 홍보 금지, 상표 키워드 광고 금지, 파타고니아 사이트 스크래핑 금지, 언제든 해지 가능.
 - (이전 계획) Impact 파트너 가입 (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
   → Patagonia US (Impact, 기본 8%, 상품 피드) / Backcountry (Impact, 상품 피드) 신청
 
