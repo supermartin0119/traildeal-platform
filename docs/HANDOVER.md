@@ -12,11 +12,11 @@
 
 ## 2. 기술 스택 및 현재 구축된 인프라 상세
 - **로컬 프로젝트 경로:** `$HOME\Desktop\traildeal-platform` (Windows 환경)
-- **GitHub 저장소:** `supermartin0119/traildeal-platform` (`main` 브랜치 푸시 시 Vercel 자동 배포)
+- **GitHub 저장소:** `supermartin0119/traildeal-platform` (`main` 브랜치 푸시 시 GitHub Actions로 Cloudflare Workers 자동 배포)
 - **Frontend (Next.js):**
   - Root Directory: `frontend`
-  - 배포 호스팅: **Vercel** (`Production` 배포 완료 및 환경변수 반영 재배포 완료)
-  - **Live URL:** `https://www.gotraildeal.com` (예전 `https://traildeal-platform.vercel.app` 도 동작)
+  - 배포 호스팅: **Cloudflare Workers** (OpenNext, 2026-12-12 Vercel에서 이전)
+  - **Live URL:** `https://www.gotraildeal.com` (테스트 `https://traildeal.happywooshin.workers.dev`)
   - 패키지: `@supabase/supabase-js` 설치 완료, `frontend/src/utils/supabase.ts` 클라이언트 모듈 생성 완료.
 - **Database (Supabase PostgreSQL):**
   - 프로젝트명: `traildeal-db` (Organization: `TrailDeal`, Region: `Northeast Asia (Seoul)`)
@@ -30,7 +30,7 @@
 `backend/schema.sql` 참고.
 
 ## 4. 환경변수 현황 (값은 .env 파일에만 — 여기 적지 않음)
-- 프론트엔드 (`frontend/.env.local`, Vercel Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(sb_publishable_…)
+- 프론트엔드 (`frontend/.env.local`, GitHub Variables — Cloudflare 빌드 때 사용): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(sb_publishable_…)
 - 백엔드 (`backend/.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(sb_secret_…), `EBAY_CLIENT_ID`·`EBAY_CLIENT_SECRET`(eBay Developers 심사 중), `EBAY_CAMPAIGN_ID`(EPN 가입 후)
 
 ## 5. 개발 태스크 (우선순위순)
@@ -49,5 +49,5 @@
 ## 7. 다음 할 일 (2026-12-12~)
 1. **EPN(eBay Partner Network) 가입** — 사용자가 직접 가입(명의: 본인 vs 배우자 사업자 결정, 세무 상담 권장). 승인 후 캠페인 ID → `backend/.env` `EBAY_CAMPAIGN_ID` + GitHub Secret `EBAY_CAMPAIGN_ID` (Claude가 입력, 값 출력 금지).
 2. **다른 판매처 연결 검토** — 공식 피드/API만(스크래핑 금지). 후보: AvantLink·Impact 등 제휴 네트워크의 상품 피드(Backcountry, REI 등). 각 네트워크 가입·광고주 승인 조건, 피드 약관(가격 표시 갱신 주기 등)을 공식 문서로 먼저 확인. Moosejaw는 운영 여부 재확인 필요.
-3. 도메인 구매(사용자) 후 Vercel 연결.
-4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, Vercel `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1`, 텔레그램 키.
+3. ~~도메인 연결~~ 완료 (gotraildeal.com, Cloudflare Workers).
+4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, GitHub Variable `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1` + 구매대행 API용 서버 비밀값을 Worker secret으로(`wrangler secret put`), 텔레그램 키.

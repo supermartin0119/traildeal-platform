@@ -30,7 +30,7 @@ backend/
   seed_test_deals.py   테스트 매물 넣기 / --clean / --status (external_id 'seed_', 제목 [TEST])
   schema.sql           deals 테이블 + RLS + GRANT
   proxy_orders.sql     구매대행 신청 테이블 + RLS(anon INSERT만) + GRANT
-frontend/  Next.js 16 (App Router, Tailwind 4) — Vercel 배포, Root Directory=frontend
+frontend/  Next.js 16 (App Router, Tailwind 4) — Cloudflare Workers 배포 (OpenNext, `.github/workflows/deploy-cloudflare.yml`)
   src/app/page.tsx                 메인 화면
   src/app/api/proxy-orders/route.ts  구매대행 접수 API (검증·봇 차단·텔레그램 알림)
   src/app/privacy/page.tsx         개인정보처리방침 ([ ] 운영자 정보 채워야 함)
@@ -45,9 +45,12 @@ docs/  인수인계(HANDOVER.md), 제휴 신청 문구
 
 ## 4. 인프라
 
-- GitHub `supermartin0119/traildeal-platform`, **`main` 푸시 = Vercel 프로덕션 자동 배포** → 푸시는 사용자 확인 후에만.
-- Live: https://www.gotraildeal.com (2026-12-12 연결. 도메인은 Cloudflare Registrar, DNS도 Cloudflare: @·www CNAME → Vercel, 프록시 끔(DNS only). gotraildeal.com → www 308). 예전 주소 traildeal-platform.vercel.app 도 동작
-- Vercel 약관: Hobby(무료)는 "personal or non-commercial use" 전용. 제휴 수익이 생기기 전에 Pro 전환 또는 다른 호스팅 이전 필요
+- GitHub `supermartin0119/traildeal-platform`, **`main` 푸시(frontend 변경) = Cloudflare 프로덕션 자동 배포** (GitHub Actions, Linux 빌드) → 푸시는 사용자 확인 후에만. Vercel 자동 배포도 아직 켜져 있으나 도메인은 연결 안 됨.
+- Live: https://www.gotraildeal.com — 2026-12-12 Vercel → **Cloudflare Workers** 이전. 도메인·DNS 모두 Cloudflare, Worker 사용자 지정 도메인(www, 루트)이라 DNS 기록은 Cloudflare가 자동 관리. 루트 → www 308은 `next.config.ts` redirects, http → https는 Cloudflare "Always Use HTTPS". 테스트 주소 https://traildeal.happywooshin.workers.dev
+  - 되돌리기: Workers 설정에서 사용자 지정 도메인 해제 → DNS에 @·www CNAME `22f6c10136e36aa9.vercel-dns-017.com` (DNS only) 추가
+  - Cloudflare 주의: `cacheComponents`를 켜면 OpenNext에서 페이지가 멈춤(2026-12 기준). `'use cache'` 대신 fetch `next.revalidate` 사용. OpenNext는 Windows 미지원이라 빌드는 Actions에서
+  - 설정: Secrets `CLOUDFLARE_API_TOKEN`(Edit Cloudflare Workers, gotraildeal.com 한정)·`CLOUDFLARE_ACCOUNT_ID`, Variables `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`·(`NEXT_PUBLIC_PROXY_ORDERS_ENABLED`)
+- Vercel 약관상 Hobby(무료)는 비상업용 전용이라 Cloudflare Workers 무료(하루 10만 요청, 요청당 CPU 10ms)로 이전함. 넘치면 Workers Paid 월 $5
 - Supabase `traildeal-db` (Seoul): https://dgqctnpsjjrkvlehhhts.supabase.co
 
 ## 5. 명령어
