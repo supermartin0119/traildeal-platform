@@ -183,6 +183,16 @@ export default function BrandHome({ slug }: { slug: string }) {
     });
   }, [worthDeals]);
 
+  // 매물 카드의 "정품 보증 없음" → 사이즈 가이드 탭의 정품 확인 섹션
+  const goAuthGuide = () => {
+    setView("SIZE");
+    requestAnimationFrame(() =>
+      document
+        .getElementById("authenticity")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+
   const goDeals = (opts: { search?: string; size?: string }) => {
     if (opts.search !== undefined) setSearchQuery(opts.search);
     if (opts.size !== undefined) setSizeFilter(opts.size);
@@ -359,6 +369,21 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             )}
 
+            {!dealsLoading && dealsSource === "db" && (
+              <div className="mb-6 text-sm bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-stone-700 leading-relaxed">
+                모든 매물은 <strong>eBay 개인 판매자</strong> 상품입니다.{" "}
+                {brand.nameKr} 공인 판매처가 아니며 정품을 보증하지 않습니다.
+                배송대행지를 거치면 eBay 환불 보장에서 제외될 수 있으니{" "}
+                <button
+                  onClick={goAuthGuide}
+                  className="underline underline-offset-4 font-semibold"
+                >
+                  구매 전 정품 확인 방법
+                </button>
+                을 꼭 확인하세요.
+              </div>
+            )}
+
             {filteredDeals.length === 0 && (
               <div className="text-center text-sm text-stone-500 border border-dashed border-stone-300 rounded-md py-16">
                 조건에 맞는 매물이 없습니다. 필터를 넓혀 보세요.
@@ -415,6 +440,14 @@ export default function BrandHome({ slug }: { slug: string }) {
                         </span>
                       )}
                     </div>
+                    {item.platform.startsWith("eBay") && (
+                      <button
+                        onClick={goAuthGuide}
+                        className="mt-1.5 self-start text-[11px] text-amber-800 hover:underline"
+                      >
+                        개인 판매자 · 정품 보증 없음 ⓘ
+                      </button>
+                    )}
 
                     <div className="mt-3">
                       <div className="text-lg font-bold">
@@ -629,8 +662,42 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             </section>
 
-            <section className="max-w-3xl">
-              <h2 className="font-semibold">해외 매물 살 때 확인할 것</h2>
+            <section id="authenticity" className="max-w-3xl scroll-mt-20">
+              <h2 className="font-semibold">정품 확인 · 해외 매물 살 때 확인할 것</h2>
+              <div className="mt-4 space-y-3 text-sm text-stone-700 bg-amber-50 border border-amber-200 rounded-md px-4 py-4 leading-relaxed">
+                {brand.authenticityNotes.map((n) => (
+                  <p key={n.text}>
+                    {n.text}{" "}
+                    <a
+                      href={n.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-stone-500 underline underline-offset-2 whitespace-nowrap"
+                    >
+                      공식 안내 ↗
+                    </a>
+                  </p>
+                ))}
+                <p>
+                  eBay 환불 보장(Money Back Guarantee)은 가품이 의심되는
+                  상품도 &quot;설명과 다른 상품&quot;으로 보장하지만, 구매자가{" "}
+                  <strong>배송대행·우편 전달 서비스를 이용하면 보장 대상에서
+                  제외</strong>됩니다. 배대지로 받는다면 환불이 어려울 수 있다는
+                  점을 감안하세요.{" "}
+                  <a
+                    href="https://www.ebay.com/help/policies/ebay-money-back-guarantee-policy/ebay-money-back-guarantee-policy?id=4210"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-stone-500 underline underline-offset-2 whitespace-nowrap"
+                  >
+                    eBay 정책 ↗
+                  </a>
+                </p>
+                <p>
+                  신품인데 정가보다 지나치게 싸거나, 판매자 평가가 적거나, 실물
+                  사진 없이 공식 이미지만 쓴 매물은 특히 주의하세요.
+                </p>
+              </div>
               <ol className="mt-4 space-y-3 text-sm text-stone-600 list-decimal pl-5">
                 {brand.buyingTips.map((tip) => (
                   <li key={tip}>{tip}</li>

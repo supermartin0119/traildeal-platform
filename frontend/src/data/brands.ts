@@ -30,6 +30,8 @@ export interface BrandConfig {
   sizeAdvice: string;
   /** 해외 매물 살 때 확인할 것 */
   buyingTips: string[];
+  /** 정품 관련 브랜드 공식 안내 (출처 링크 필수) */
+  authenticityNotes: { text: string; sourceUrl: string }[];
   /** 품번 키 → 모델 정보 */
   models: Record<string, ModelInfo>;
 }

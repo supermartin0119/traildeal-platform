@@ -32,6 +32,12 @@ export const PATAGONIA: BrandConfig = {
     "제목에 Women's, Kids, Vest, Hoody 등이 붙으면 다른 제품입니다. 자동으로 걸러 내지만 구매 전 한 번 더 확인하세요.",
     "\"사이즈 확인 필요\" 매물은 제목에 사이즈가 없거나 여러 개입니다. 판매자 사진의 사이즈 라벨을 확인하세요.",
   ],
+  authenticityNotes: [
+    {
+      text: "파타고니아는 공인 딜러가 eBay·Amazon 같은 온라인 마켓플레이스에서 판매하는 것을 금지하고, 그곳에서 가품을 자주 발견한다고 안내합니다. 이 사이트의 eBay 매물은 공인 유통이 아닙니다.",
+      sourceUrl: "https://eu.patagonia.com/dk/en/faqs-products.html",
+    },
+  ],
   models: {
     "23056": {
       name: "클래식 레트로-X 자켓",
