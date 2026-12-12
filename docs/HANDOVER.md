@@ -49,7 +49,7 @@
 ## 7. 다음 할 일 (2026-12-12~)
 1. ~~EPN 가입~~ 완료 (2026-12-12, 개인 명의 Wooshin Lim, 표시 이름 TrailDeal, 통화 USD). 캠페인 `default` ID 5339279713 → `backend/.env`·GitHub Secret `EBAY_CAMPAIGN_ID` 반영, 수집 후 매물 240건 모두 공식 제휴 링크(campid) 확인. 조건: 의류 4%, 클릭 후 1일, 마지막 클릭.
    - 2026-12-12 Finance Settings: Billing·Tax Information(간접세 미등록) 완료, Tax Documents W-8BEN(개인, 한미 조약 혜택) 제출 → In Review. Payout Information(계좌/PayPal)은 지급 시점에 요구됨.
-   - 남은 일(사용자): eBay 계정 이름 Wooshin → 여권 철자 Woosin 으로 맞추기(지급 계좌 이름과 일치), W-8BEN 검토 결과 메일 확인.
+   - eBay 계정 소유자 이름을 여권 철자 Woosin Lim 으로 변경함(2026-12-12). EPN 쪽 이름에 반영 안 되면 EPN 지원에 문의. 남은 일(사용자): W-8BEN 검토 결과 메일 확인.
 2. **다른 판매처 연결 검토** — 공식 피드/API만(스크래핑 금지). 후보: AvantLink·Impact 등 제휴 네트워크의 상품 피드(Backcountry, REI 등). 각 네트워크 가입·광고주 승인 조건, 피드 약관(가격 표시 갱신 주기 등)을 공식 문서로 먼저 확인. Moosejaw는 운영 여부 재확인 필요.
 3. ~~도메인 연결~~ 완료 (gotraildeal.com, Cloudflare Workers).
    - 남은 정리: 며칠(2026-12-12부터) 문제없으면 Vercel 프로젝트의 Git 자동 배포 끄기·도메인 해제 (프로젝트는 되돌리기용으로 유지).
