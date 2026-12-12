@@ -215,7 +215,7 @@ export default function BrandHome({ slug }: { slug: string }) {
     });
   }, [worthDeals, isShoe]);
 
-  // 매물 카드의 "정품 보증 없음" → 사이즈 가이드 탭의 정품 확인 섹션
+  // 매물 카드의 "구매 전 확인 팁" → 사이즈 가이드 탭의 정품 확인 섹션
   const goAuthGuide = () => {
     setView("SIZE");
     requestAnimationFrame(() =>
@@ -586,7 +586,7 @@ export default function BrandHome({ slug }: { slug: string }) {
                           onClick={goAuthGuide}
                           className="mt-1.5 self-start text-[11px] text-amber-800 hover:underline"
                         >
-                          개인 판매자 · 정품 보증 없음 ⓘ
+                          개인 판매자 · 구매 전 확인 팁 ⓘ
                         </button>
                       )
                     )}
