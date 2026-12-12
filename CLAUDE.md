@@ -31,7 +31,12 @@ backend/
   schema.sql           deals 테이블 + RLS + GRANT
   proxy_orders.sql     구매대행 신청 테이블 + RLS(anon INSERT만) + GRANT
 frontend/  Next.js 16 (App Router, Tailwind 4) — Cloudflare Workers 배포 (OpenNext, `.github/workflows/deploy-cloudflare.yml`)
-  src/app/page.tsx                 메인 화면
+  src/app/[brand]/page.tsx         브랜드 페이지 (/patagonia …). BRANDS에 없는 경로는 404. 브랜드가 하나뿐인 동안 / → /patagonia 임시 307 (next.config.ts)
+  src/app/[brand]/BrandHome.tsx    브랜드 화면: 매물 보기 · 사이즈 가이드
+  src/app/calculator/              관부가세 계산기 (/calculator, 브랜드 공통)
+  src/data/brands.ts               브랜드 목록·BrandConfig·findModel(품번→브랜드·모델)
+  src/data/brands/<slug>.ts        브랜드별 모델(국내 정가·품번·핏)·공식 사이즈표·구매 팁
+  src/components/SiteHeader.tsx    공통 헤더: 브랜드 탭 · 계산기 · 환율 (SiteFooter.tsx, hooks/useFx.ts)
   src/app/api/proxy-orders/route.ts  구매대행 접수 API (검증·봇 차단·텔레그램 알림)
   src/app/privacy/page.tsx         개인정보처리방침 ([ ] 운영자 정보 채워야 함)
   src/data/deals.ts                deals 조회 → 0건·실패 시 mockDeals 대체
@@ -63,6 +68,7 @@ docs/  인수인계(HANDOVER.md), 제휴 신청 문구
 ## 6. 작업 관례
 
 - 사용자 보고는 한국어. 화면 문구는 한국어(모델명·사이즈 표기는 원어 병기 가능).
+- **브랜드 추가:** `src/data/brands/<slug>.ts` 작성 → `BRANDS`에 추가 → `backend/ebay_collector.py` TARGETS에 같은 품번 키로 추가. 매물은 `sty_code`가 그 브랜드 모델 키인 것만 해당 페이지에 보인다(DB에 brand 칸 없음) → 모델 키는 브랜드 사이에 겹치면 안 된다. 국내 정가·사이즈표는 그 브랜드 국내 공식몰 확인값만. 2개 이상이 되면 `/`에 브랜드 목록 페이지를 만들고 next.config의 `/` 리다이렉트를 지운다. 계획: 아크테릭스 → 노스페이스(국내·미국 공통 판매 모델만).
 - 가격 계산 규칙(면세 한도 미국 $200·기타 $150, 배대지 18,000원, 국내 택배 3,500원, 환율)은 `calculators.ts`와 `backend/common.py`에 같이 있다 → 바꾸면 양쪽 모두.
 - `deals.price_krw_direct` = 실구매가(배송·관부가세 포함). 화면은 해외 매물을 외화가로 다시 계산한다.
 - Supabase 새 테이블: 이 프로젝트는 자동 공개가 꺼져 있어 RLS 정책 + 역할별 `GRANT` 둘 다 필요.

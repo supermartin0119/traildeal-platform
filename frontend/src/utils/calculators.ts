@@ -1,8 +1,5 @@
-﻿import {
-  MODEL_FIT_DB,
-  OFFICIAL_MENS_BODY_CHART,
-  sizeForChest,
-} from "@/data/models";
+import { sizeForChest } from "@/data/models";
+import { findModel } from "@/data/brands";
 
 export interface UserSpec {
   /** 몸의 가슴둘레 (cm). 0 이면 미입력 */
@@ -40,7 +37,7 @@ export function calculateLandedCost(
   exchangeRate = FALLBACK_EXCHANGE_RATE,
 ): LandedCostResult {
   // 국내 정가를 모르는 모델은 할인율·절약액을 0으로 (임의 기준가로 부풀리지 않음)
-  const domesticPrice = MODEL_FIT_DB[deal.styCode]?.domesticPrice ?? 0;
+  const domesticPrice = findModel(deal.styCode)?.model.domesticPrice ?? 0;
   const discountOf = (total: number) =>
     domesticPrice > 0
       ? Math.round(((domesticPrice - total) / domesticPrice) * 100)
@@ -107,9 +104,11 @@ export function recommendSizeForModel(
   userSpec: UserSpec,
   styCode: string,
 ): string | null {
-  if (!userSpec?.bodyChest || !MODEL_FIT_DB[styCode]) return null;
-  const base = sizeForChest(userSpec.bodyChest);
-  const order = OFFICIAL_MENS_BODY_CHART.map((r) => r.size);
+  const found = findModel(styCode);
+  if (!userSpec?.bodyChest || !found) return null;
+  const chart = found.brand.sizeChart;
+  const base = sizeForChest(chart, userSpec.bodyChest);
+  const order = chart.map((r) => r.size);
   const idx = base ? order.indexOf(base) : -1;
   if (idx < 0) return null;
   const finalIdx =

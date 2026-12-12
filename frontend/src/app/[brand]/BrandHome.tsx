@@ -1,11 +1,7 @@
-﻿"use client";
+"use client";
 import { useState, useMemo, useEffect } from "react";
-import {
-  MODEL_FIT_DB,
-  OFFICIAL_MENS_BODY_CHART,
-  PRICE_CHECKED_AT,
-  sizeForChest,
-} from "@/data/models";
+import { sizeForChest } from "@/data/models";
+import { getBrand } from "@/data/brands";
 import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
 import { fetchDeals, DealsSource } from "@/data/deals";
 import {
@@ -13,11 +9,12 @@ import {
   recommendSizeForModel,
   UserSpec,
   LandedCostResult,
-  FALLBACK_EXCHANGE_RATE,
 } from "@/utils/calculators";
 import DealProductImage from "@/components/DealProductImage";
 import ProxyOrderModal from "@/components/ProxyOrderModal";
-import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { useFx } from "@/hooks/useFx";
 
 const PRICE_SLIDER_MAX = 1000000;
 // 준비 안 된 기능은 끈다. 구매대행: Vercel 환경변수 NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1 이면 켜짐 (API도 같은 값으로 막힘)
@@ -32,39 +29,31 @@ const SIZE_KR_LABEL: Record<string, string> = {
   XXL: "115",
 };
 
-type View = "DEALS" | "SIZE" | "CALC";
+type View = "DEALS" | "SIZE";
 const NAV: { id: View; label: string }[] = [
   { id: "DEALS", label: "매물 보기" },
   { id: "SIZE", label: "사이즈 가이드" },
-  { id: "CALC", label: "관부가세 계산기" },
 ];
 
 const won = (n: number) => `${n.toLocaleString()}원`;
 
-export default function Home() {
+/** 브랜드 페이지 (/<slug>): 매물 보기 · 사이즈 가이드 */
+export default function BrandHome({ slug }: { slug: string }) {
+  // 라우트(generateStaticParams, dynamicParams=false)가 있는 브랜드만 넘긴다
+  const brand = getBrand(slug)!;
   const [view, setView] = useState<View>("DEALS");
   const [categoryTab, setCategoryTab] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sizeFilter, setSizeFilter] = useState("ALL");
   const [maxPrice, setMaxPrice] = useState(PRICE_SLIDER_MAX);
 
-  // 기준 환율: /api/fx (몇 시간 단위 캐시). 실패하면 기본값
-  const [fx, setFx] = useState<{ rate: number; date: string | null }>({
-    rate: FALLBACK_EXCHANGE_RATE,
-    date: null,
-  });
-  useEffect(() => {
-    fetch("/api/fx")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.rate) setFx({ rate: d.rate, date: d.date });
-      })
-      .catch(() => {});
-  }, []);
+  const fx = useFx();
   const exchangeRate = fx.rate;
 
   // DB 매물. 첫 화면이 비지 않도록 샘플로 시작하고, DB에 1건 이상 있으면 교체
-  const [deals, setDeals] = useState<DealItem[]>(INITIAL_DEALS);
+  const [deals, setDeals] = useState<DealItem[]>(() =>
+    INITIAL_DEALS.filter((d) => d.styCode in brand.models),
+  );
   const [dealsSource, setDealsSource] = useState<DealsSource>("mock");
   const [dealsLoading, setDealsLoading] = useState(true);
 
@@ -72,7 +61,7 @@ export default function Home() {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetchDeals();
+        const res = await fetchDeals(brand);
         if (cancelled) return;
         if (res.error)
           console.warn(
@@ -96,7 +85,7 @@ export default function Home() {
       cancelled = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [brand]);
 
   const [userSpec, setUserSpec] = useState<UserSpec>({
     bodyChest: 0,
@@ -119,22 +108,18 @@ export default function Home() {
     } catch {}
   }, [userSpec]);
 
-  const mySize = sizeForChest(userSpec.bodyChest);
+  const mySize = sizeForChest(brand.sizeChart, userSpec.bodyChest);
 
   const [proxyModalDeal, setProxyModalDeal] = useState<
     (DealItem & { calc: LandedCostResult }) | null
   >(null);
-
-  const [calcCountry, setCalcCountry] = useState<"US" | "OTHER">("US");
-  const [calcPrice, setCalcPrice] = useState(185);
-  const [calcShipping, setCalcShipping] = useState(0);
 
   // 계산을 붙이고, 국내 정가보다 비싸게 사게 되는 매물은 처음부터 뺀다 (정가를 모르는 모델은 그대로 둠)
   const worthDeals = useMemo(() => {
     return deals
       .map((deal) => {
         const calc = calculateLandedCost(deal, exchangeRate);
-        const modelInfo = MODEL_FIT_DB[deal.styCode];
+        const modelInfo = brand.models[deal.styCode];
         const recSize = userSpec.isActive
           ? recommendSizeForModel(userSpec, deal.styCode)
           : null;
@@ -149,7 +134,7 @@ export default function Home() {
         (item) =>
           !item.modelInfo || item.calc.totalKrw <= item.modelInfo.domesticPrice,
       );
-  }, [deals, exchangeRate, userSpec]);
+  }, [deals, exchangeRate, userSpec, brand]);
 
   const counts = useMemo(
     () => ({
@@ -198,18 +183,6 @@ export default function Home() {
     });
   }, [worthDeals]);
 
-  const calcResult = useMemo(() => {
-    return calculateLandedCost(
-      {
-        styCode: "",
-        originCountry: calcCountry,
-        priceForeign: Number(calcPrice) || 0,
-        localShipping: Number(calcShipping) || 0,
-      },
-      exchangeRate,
-    );
-  }, [calcCountry, calcPrice, calcShipping, exchangeRate]);
-
   const goDeals = (opts: { search?: string; size?: string }) => {
     if (opts.search !== undefined) setSearchQuery(opts.search);
     if (opts.size !== undefined) setSizeFilter(opts.size);
@@ -224,45 +197,36 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-stone-900">
-      {/* 헤더 */}
-      <header className="border-b border-stone-200 bg-white/95 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <button
-            onClick={() => setView("DEALS")}
-            className="text-lg font-bold tracking-tight"
-          >
-            TrailDeal
-          </button>
-          <nav className="flex items-center gap-1 text-sm">
-            {NAV.map((n) => (
-              <button
-                key={n.id}
-                onClick={() => setView(n.id)}
-                className={`px-3 py-1.5 rounded-md transition ${
-                  view === n.id
-                    ? "text-stone-900 font-semibold bg-stone-100"
-                    : "text-stone-500 hover:text-stone-900"
-                }`}
-              >
-                {n.label}
-              </button>
-            ))}
-          </nav>
-          <div className="hidden md:block text-xs text-stone-500 text-right leading-tight">
-            1달러 = {Math.round(exchangeRate).toLocaleString()}원
-            <span className="block text-stone-400">
-              {fx.date ? `${fx.date} 기준 환율` : "기본 환율"}
-            </span>
-          </div>
-        </div>
-      </header>
+      <SiteHeader activeBrand={brand.slug} fx={fx} />
+
+      {/* 브랜드 안 보기 전환 */}
+      <div className="border-b border-stone-200">
+        <nav
+          aria-label={`${brand.nameKr} 메뉴`}
+          className="max-w-6xl mx-auto px-4 flex gap-6 text-sm"
+        >
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => setView(n.id)}
+              className={`py-3 -mb-px border-b-2 transition ${
+                view === n.id
+                  ? "border-stone-900 text-stone-900 font-semibold"
+                  : "border-transparent text-stone-500 hover:text-stone-900"
+              }`}
+            >
+              {n.label}
+            </button>
+          ))}
+        </nav>
+      </div>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
         {view === "DEALS" && (
           <>
             <section className="mb-8">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                파타고니아, 해외에서 사면 얼마일까
+                {brand.nameKr}, 해외에서 사면 얼마일까
               </h1>
               <p className="text-stone-500 mt-2 text-sm sm:text-base">
                 관부가세와 배송비까지 더한 최종 가격으로, 국내 정가보다 싼
@@ -301,7 +265,7 @@ export default function Home() {
                   <label className={labelCls}>모델명 또는 품번</label>
                   <input
                     type="text"
-                    placeholder="레트로X, 신칠라, 23056"
+                    placeholder={brand.searchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className={inputCls}
@@ -511,7 +475,7 @@ export default function Home() {
                 사이즈 가이드
               </h1>
               <p className="text-stone-500 mt-2 text-sm">
-                파타고니아 코리아 공식몰 정보 기준 ({PRICE_CHECKED_AT} 확인).
+                {brand.officialStoreKr} 정보 기준 ({brand.priceCheckedAt} 확인).
                 모두 남성용입니다.
               </p>
             </section>
@@ -546,9 +510,7 @@ export default function Home() {
                     </div>
                     <div className="text-4xl font-bold mt-1">{mySize}</div>
                     <p className="text-xs text-stone-500 mt-2 leading-relaxed">
-                      두 사이즈 사이라면 작은 쪽은 몸에 맞게, 큰 쪽은 여유 있게
-                      입혀집니다. 슬림 핏(R1 에어)은 몸에 붙게 나오니 경계값이면
-                      한 치수 크게 고려하세요.
+                      {brand.sizeAdvice}
                     </p>
                     {["XS", "S", "M", "L", "XL", "XXL"].includes(mySize) && (
                       <button
@@ -572,12 +534,20 @@ export default function Home() {
                     <tr className="text-left text-xs text-stone-500 border-b border-stone-200">
                       <th className="py-2 font-normal">사이즈</th>
                       <th className="py-2 font-normal">가슴둘레</th>
-                      <th className="py-2 font-normal">엉덩이둘레</th>
-                      <th className="py-2 font-normal">팔길이*</th>
+                      {brand.sizeChartColumns.hip && (
+                        <th className="py-2 font-normal">
+                          {brand.sizeChartColumns.hip}
+                        </th>
+                      )}
+                      {brand.sizeChartColumns.sleeve && (
+                        <th className="py-2 font-normal">
+                          {brand.sizeChartColumns.sleeve}
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
-                    {OFFICIAL_MENS_BODY_CHART.map((r) => (
+                    {brand.sizeChart.map((r) => (
                       <tr
                         key={r.size}
                         className={`border-b border-stone-100 ${
@@ -586,23 +556,28 @@ export default function Home() {
                       >
                         <td className="py-2 pl-1">{r.size}</td>
                         <td className="py-2">{r.chest}</td>
-                        <td className="py-2">{r.hip}</td>
-                        <td className="py-2">{r.sleeve}</td>
+                        {brand.sizeChartColumns.hip && (
+                          <td className="py-2">{r.hip}</td>
+                        )}
+                        {brand.sizeChartColumns.sleeve && (
+                          <td className="py-2">{r.sleeve}</td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="text-xs text-stone-400 mt-2">
-                  * 목 뒤 중심점부터 손목까지. 출처: 파타고니아 코리아 공식몰
-                  사이즈 가이드
-                </p>
+                {brand.sizeChartFootnote && (
+                  <p className="text-xs text-stone-400 mt-2">
+                    {brand.sizeChartFootnote}
+                  </p>
+                )}
               </div>
             </section>
 
             <section>
               <h2 className="font-semibold">모델별 품번 · 핏 · 국내 정가</h2>
               <div className="mt-4 border-t border-stone-200">
-                {Object.entries(MODEL_FIT_DB).map(([sty, info]) => {
+                {Object.entries(brand.models).map(([sty, info]) => {
                   const cur = info.currentSty || sty;
                   const count = worthDeals.filter(
                     (d) => d.styCode === sty,
@@ -616,7 +591,7 @@ export default function Home() {
                         {info.name}
                       </div>
                       <div className="text-stone-600">
-                        STY {cur}
+                        {brand.codeLabel} {cur}
                         {cur !== sty && (
                           <span className="block text-xs text-stone-400">
                             이전 세대 {sty}
@@ -657,118 +632,14 @@ export default function Home() {
             <section className="max-w-3xl">
               <h2 className="font-semibold">해외 매물 살 때 확인할 것</h2>
               <ol className="mt-4 space-y-3 text-sm text-stone-600 list-decimal pl-5">
-                <li>
-                  옷 안쪽 케어라벨의 <strong>STY 다섯 자리 품번</strong>이 위
-                  표의 품번(현재 또는 이전 세대)과 같은지, 판매자에게 라벨
-                  사진을 요청해 확인하세요.
-                </li>
-                <li>
-                  품번 뒤 시즌 표기(예: FA24 = 2024 가을, SP26 = 2026 봄)로 출시
-                  시기를 알 수 있습니다. 오래된 세대는 디자인·핏이 다를 수
-                  있습니다.
-                </li>
-                <li>
-                  제목에 Women&apos;s, Kids, Vest, Hoody 등이 붙으면 다른
-                  제품입니다. 자동으로 걸러 내지만 구매 전 한 번 더 확인하세요.
-                </li>
-                <li>
-                  &quot;사이즈 확인 필요&quot; 매물은 제목에 사이즈가 없거나
-                  여러 개입니다. 판매자 사진의 사이즈 라벨을 확인하세요.
-                </li>
+                {brand.buyingTips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
               </ol>
             </section>
           </div>
         )}
 
-        {view === "CALC" && (
-          <div className="max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              관부가세 계산기
-            </h1>
-            <p className="text-stone-500 mt-2 text-sm">
-              해외 가격을 넣으면 배송대행비와 관부가세까지 더한 최종 가격을
-              계산합니다. 의류 기준(관세 13%, 부가세 10%)입니다.
-            </p>
-
-            <div className="grid sm:grid-cols-3 gap-4 mt-8">
-              <div>
-                <label className={labelCls}>발송 국가</label>
-                <select
-                  value={calcCountry}
-                  onChange={(e) =>
-                    setCalcCountry(e.target.value as "US" | "OTHER")
-                  }
-                  className={inputCls}
-                >
-                  <option value="US">미국 ($200까지 면세)</option>
-                  <option value="OTHER">유럽·영국·일본 ($150까지 면세)</option>
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>상품 가격 (USD)</label>
-                <input
-                  type="number"
-                  value={calcPrice}
-                  onChange={(e) => setCalcPrice(Number(e.target.value))}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>현지 배송비 (USD)</label>
-                <input
-                  type="number"
-                  value={calcShipping}
-                  onChange={(e) => setCalcShipping(Number(e.target.value))}
-                  className={inputCls}
-                />
-              </div>
-            </div>
-
-            <div className="mt-8 border-t border-stone-200 pt-6">
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">
-                    상품가 (환율 {Math.round(exchangeRate).toLocaleString()}원,
-                    카드 수수료 1.2% 포함)
-                  </dt>
-                  <dd>
-                    {won(
-                      calcResult.totalKrw -
-                        calcResult.intlShipping -
-                        calcResult.duty -
-                        calcResult.vat,
-                    )}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">배송대행비</dt>
-                  <dd>{won(calcResult.intlShipping)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">관세</dt>
-                  <dd>{won(calcResult.duty)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">부가세</dt>
-                  <dd>{won(calcResult.vat)}</dd>
-                </div>
-              </dl>
-              <div className="flex justify-between items-baseline border-t border-stone-900 mt-4 pt-4">
-                <span className="font-semibold">최종 가격</span>
-                <span className="text-2xl font-bold">
-                  {won(calcResult.totalKrw)}
-                </span>
-              </div>
-              <p className="text-xs text-stone-500 mt-2">
-                {calcResult.isDutyFree
-                  ? "면세 한도 안이라 관부가세가 없습니다."
-                  : "면세 한도를 넘어 관부가세가 붙습니다."}{" "}
-                실제 세액은 세관 고시 환율과 배송대행지 요금에 따라 조금 다를 수
-                있습니다.
-              </p>
-            </div>
-          </div>
-        )}
       </main>
 
       {PROXY_ORDERS_ENABLED && proxyModalDeal && (
@@ -783,30 +654,7 @@ export default function Home() {
         />
       )}
 
-      <footer className="border-t border-stone-200 text-xs text-stone-500 py-8 px-4 mt-16">
-        <div className="max-w-6xl mx-auto space-y-2 leading-relaxed">
-          <p className="text-stone-700 font-semibold">TrailDeal</p>
-          <p>
-            가격은 기준 환율 {Math.round(exchangeRate).toLocaleString()}원
-            {fx.date ? `(${fx.date})` : ""}, 배송대행비 18,000원, 카드 수수료
-            1.2%를 넣어 계산한 추정치입니다. 매물 정보는 몇 시간마다 갱신되며
-            판매 상태는 판매처에서 확인하세요.
-          </p>
-          {PROXY_ORDERS_ENABLED && (
-            <p>
-              <Link href="/privacy" className="underline hover:text-stone-900">
-                개인정보처리방침
-              </Link>
-            </p>
-          )}
-          <p>
-            본 서비스는 Patagonia, Inc. 및 입점 해외 리테일러와 공식 제휴하거나
-            승인받은 공식 스토어가 아닙니다. 본 사이트의 일부 링크는
-            어필리에이트(제휴) 링크일 수 있으며, 이를 통해 구매하시면 사이트가
-            일정액의 커미션을 받을 수 있습니다. 구매 가격에는 영향이 없습니다.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter fx={fx} showPrivacy={PROXY_ORDERS_ENABLED} />
     </div>
   );
 }

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TrailDeal | 파타고니아 해외직구 최종 가격 비교",
+  metadataBase: new URL("https://www.gotraildeal.com"),
+  title: "TrailDeal | 아웃도어 해외직구 최종 가격 비교",
   description:
-    "파타고니아 해외 매물을 관부가세·배송비까지 더한 최종 가격으로 국내 정가와 비교합니다. 새 제품과 중고, 공식 사이즈 가이드.",
+    "아웃도어 브랜드 해외 매물을 관부가세·배송비까지 더한 최종 가격으로 국내 정가와 비교합니다. 새 제품과 중고, 공식 사이즈 가이드.",
 };
 
 export default function RootLayout({

@@ -1,11 +1,12 @@
-﻿export interface ModelInfo {
+﻿/** 브랜드 공통 모델 정보. 브랜드별 실제 값은 src/data/brands/<brand>.ts */
+export interface ModelInfo {
   name: string;
   fitType: string;
-  /** 파타고니아 코리아 공식몰 정가 (할인가 아님). 마지막 확인: PRICE_CHECKED_AT */
+  /** 국내 공식몰 정가 (할인가 아님). 마지막 확인: 브랜드 priceCheckedAt */
   domesticPrice: number;
-  /** 현재 국내 판매 품번. 키(STY)는 이전 세대 품번일 수 있음 */
+  /** 현재 국내 판매 품번. 키(품번)는 이전 세대 품번일 수 있음 */
   currentSty?: string;
-  /** 공식몰(patagonia.co.kr) 표기 핏 */
+  /** 국내 공식몰 표기 핏 */
   officialFit?: "Regular" | "Slim" | "Relaxed";
   /** 공식몰 상품 페이지 */
   officialUrl?: string;
@@ -13,128 +14,24 @@
   defaultImage: string;
 }
 
-export const PRICE_CHECKED_AT = "2026-12-11";
-
-/** 파타고니아 코리아 공식 남성 신체 사이즈표 (몸 치수, cm. 옷 치수 아님). 2026-12-11 공식몰 상품 페이지 기준 */
-export const OFFICIAL_MENS_BODY_CHART: {
+/** 공식 신체 사이즈표 한 줄 (몸 치수, cm. 옷 치수 아님) */
+export interface SizeChartRow {
   size: string;
   chest: number;
-  hip: number;
-  sleeve: number;
-}[] = [
-  { size: "XXS", chest: 84, hip: 81, sleeve: 76 },
-  { size: "XS", chest: 89, hip: 86, sleeve: 81 },
-  { size: "S", chest: 94, hip: 91, sleeve: 84 },
-  { size: "M", chest: 102, hip: 99, sleeve: 86 },
-  { size: "L", chest: 112, hip: 109, sleeve: 89 },
-  { size: "XL", chest: 119, hip: 117, sleeve: 91 },
-  { size: "XXL", chest: 127, hip: 124, sleeve: 94 },
-  { size: "XXXL", chest: 142, hip: 140, sleeve: 95 },
-];
+  hip?: number;
+  sleeve?: number;
+}
 
 /** 가슴둘레(몸)로 공식 사이즈 찾기: 가슴둘레가 사이즈 기준값 이하인 가장 작은 사이즈 */
-export function sizeForChest(chestCm: number): string | null {
-  if (!chestCm || chestCm < 60 || chestCm > 170) return null;
-  const hit = OFFICIAL_MENS_BODY_CHART.find((r) => chestCm <= r.chest);
-  return hit ? hit.size : "XXXL 초과";
+export function sizeForChest(
+  chart: SizeChartRow[],
+  chestCm: number,
+): string | null {
+  if (!chestCm || chestCm < 60 || chestCm > 170 || chart.length === 0)
+    return null;
+  const hit = chart.find((r) => chestCm <= r.chest);
+  return hit ? hit.size : `${chart[chart.length - 1].size} 초과`;
 }
 
 export const GLOBAL_FALLBACK_IMG =
   "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80";
-
-export const MODEL_FIT_DB: Record<string, ModelInfo> = {
-  "23056": {
-    name: "클래식 레트로-X 자켓",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 389000,
-    currentSty: "23057",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003395",
-    defaultImage:
-      "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=800&q=80",
-  },
-  "25450": {
-    name: "신칠라 스냅-티 풀오버",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 239000,
-    currentSty: "25551",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003398",
-    defaultImage:
-      "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=800&q=80",
-  },
-  "85240": {
-    name: "토렌트쉘 3L 레인 자켓",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 319000,
-    currentSty: "85241",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003261",
-    defaultImage:
-      "https://images.unsplash.com/photo-1544923246-77307dd654cb?auto=format&fit=crop&w=800&q=80",
-  },
-  "84674": {
-    name: "다운 스웨터 자켓",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 479000,
-    currentSty: "84675",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003348",
-    defaultImage:
-      "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=800&q=80",
-  },
-  "84213": {
-    name: "나노 퍼프 재킷",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 379000,
-    currentSty: "84213",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003344",
-    defaultImage: "",
-  },
-  "25528": {
-    name: "베터 스웨터 재킷",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 259000,
-    currentSty: "25528",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003305",
-    defaultImage: "",
-  },
-  "85501": {
-    name: "피츠로이 다운 후디",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 699000,
-    currentSty: "85501",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003355",
-    defaultImage: "",
-  },
-  "84587": {
-    name: "피츠로이 다운 재킷",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 659000,
-    currentSty: "84587",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003346",
-    defaultImage: "",
-  },
-  "22802": {
-    name: "레트로 파일 재킷",
-    fitType: "레귤러 핏 (공식)",
-    domesticPrice: 249000,
-    currentSty: "22802",
-    officialFit: "Regular",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003303",
-    defaultImage: "",
-  },
-  "40256": {
-    name: "R1 에어 풀집 후디",
-    fitType: "슬림 핏 (공식)",
-    domesticPrice: 279000,
-    currentSty: "40256",
-    officialFit: "Slim",
-    officialUrl: "https://www.patagonia.co.kr/shop/goodsView/0000003264",
-    defaultImage: "",
-  },
-};

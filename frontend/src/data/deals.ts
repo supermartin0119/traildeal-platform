@@ -1,6 +1,7 @@
 import { supabase } from "@/utils/supabase";
 import { DealItem, INITIAL_DEALS } from "@/data/mockDeals";
 import { KR_DOMESTIC_SHIPPING_KRW } from "@/utils/calculators";
+import type { BrandConfig } from "@/data/brands";
 
 /** public.deals 한 행 (backend/schema.sql 과 동일) */
 export interface DealRow {
@@ -85,13 +86,15 @@ export function mapRowToDeal(row: DealRow): DealItem {
 }
 
 /**
- * deals 테이블에서 최신순으로 가져온다.
- * 0건이거나 연결 실패면 샘플(mock) 데이터로 대체한다.
+ * 한 브랜드의 매물을 deals 테이블에서 최신순으로 가져온다 (sty_code 가 그 브랜드 모델 키인 것).
+ * 0건이거나 연결 실패면 그 브랜드의 샘플(mock) 데이터로 대체한다.
  */
-export async function fetchDeals(): Promise<DealsResult> {
+export async function fetchDeals(brand: BrandConfig): Promise<DealsResult> {
+  const codes = Object.keys(brand.models);
+  const mock = INITIAL_DEALS.filter((d) => codes.includes(d.styCode));
   if (!supabase) {
     return {
-      deals: INITIAL_DEALS,
+      deals: mock,
       source: "mock",
       error: "Supabase 환경변수 없음",
     };
@@ -99,6 +102,7 @@ export async function fetchDeals(): Promise<DealsResult> {
   const { data, error } = await supabase
     .from("deals")
     .select("*")
+    .in("sty_code", codes)
     .gte(
       "updated_at",
       new Date(Date.now() - MAX_AGE_HOURS * 3600_000).toISOString(),
@@ -107,10 +111,10 @@ export async function fetchDeals(): Promise<DealsResult> {
     .limit(MAX_ROWS);
 
   if (error) {
-    return { deals: INITIAL_DEALS, source: "mock", error: error.message };
+    return { deals: mock, source: "mock", error: error.message };
   }
   if (!data || data.length === 0) {
-    return { deals: INITIAL_DEALS, source: "mock" };
+    return { deals: mock, source: "mock" };
   }
   return { deals: (data as DealRow[]).map(mapRowToDeal), source: "db" };
 }
