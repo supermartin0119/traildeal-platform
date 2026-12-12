@@ -4,7 +4,11 @@
 - eBay EPN: 가입 완료, 캠페인 5339279713 연결, W-8BEN In Review
 - Rakuten: 보류 — 개발자 포털(webservice.rakuten.co.jp) 한국에서 503, 수익이 라쿠텐 캐시 지급(3,001엔 이상은 라쿠텐 카드/은행 연동 필요)
 - REI: 불가 — AvantLink 가입 지역이 미국/캐나다/호주뿐
-- **다음: Impact 파트너 가입** (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
+- Impact: 2026-12-12 가입·신청 완료 → **마켓플레이스 신청 즉시 거부(Declined)**.
+  - 웹사이트가 처음에 traildeal.com(남의 도메인)으로 잘못 들어가 인증 실패 → www.gotraildeal.com 으로 교체, 메타 태그 인증 완료(layout.tsx, 커밋 2806144). 프로필 설명은 영어 소개글로 교체.
+  - 공식 거부 사유 4가지: 정보 불완전 / 매체 확인 불가 / 트래픽·도달 부족 / 약관 위반 의심. 새 사이트라 '도달 부족'일 가능성이 큼(추정).
+  - 할 수 있는 것: 지원 티켓으로 재검토 요청(도메인 오기 정정 설명), 트래픽 쌓은 뒤 재신청, 브랜드 고유 가입 링크·초대로는 계정 계속 사용 가능.
+- (이전 계획) Impact 파트너 가입 (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
   → Patagonia US (Impact, 기본 8%, 상품 피드) / Backcountry (Impact, 상품 피드) 신청
 
 ## 관련
