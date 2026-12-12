@@ -60,3 +60,7 @@
 3. ~~도메인 연결~~ 완료 (gotraildeal.com, Cloudflare Workers).
    - 남은 정리: 며칠(2026-12-12부터) 문제없으면 Vercel 프로젝트의 Git 자동 배포 끄기·도메인 해제 (프로젝트는 되돌리기용으로 유지).
 4. 구매대행 오픈 전: 개인정보처리방침 [ ] 채우기, 통신판매업 신고, GitHub Variable `NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1` + 구매대행 API용 서버 비밀값을 Worker secret으로(`wrangler secret put`), 텔레그램 키.
+
+## 미완료 (2026-12-12 세션 끊김)
+- 살로몬·호카 추가 조사 중 끊김: 조사 결과 저장 안 됨 → 처음부터 다시 (국내 공식몰 정가, eBay 정품 보증 매물 여부, 공식 제휴 조건)
+- 뉴발란스 공식 아울렛 일반 링크 안내(officialStores) 코드는 로컬 커밋만, 푸시 전 화면 확인 필요

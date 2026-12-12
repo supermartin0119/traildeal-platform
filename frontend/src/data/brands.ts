@@ -24,6 +24,8 @@ export interface BrandConfig {
   sizing?: "apparel" | "shoe";
   /** 매물 목록 위 안내 (정품 보증 여부). 없으면 eBay 개인 판매자 경고 */
   dealSourceNote?: "ebay-private" | "ebay-ag";
+  /** 제휴가 아닌 일반 링크로 안내하는 공식 판매처 (가격 자동 수집 안 함) */
+  officialStores?: { name: string; url: string; note: string }[];
   /** 품번 표기 (파타고니아 STY 등) */
   codeLabel: string;
   searchPlaceholder: string;

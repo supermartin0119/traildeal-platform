@@ -454,6 +454,28 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             )}
 
+            {brand.officialStores && brand.officialStores.length > 0 && (
+              <div className="mb-6 text-sm border border-stone-200 rounded-md px-4 py-3 text-stone-600 leading-relaxed space-y-1">
+                {brand.officialStores.map((st) => (
+                  <p key={st.url}>
+                    <span className="font-semibold text-stone-900">
+                      공식 판매처도 확인해 보세요 ·{" "}
+                    </span>
+                    <a
+                      href={st.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 text-stone-900"
+                    >
+                      {st.name} ↗
+                    </a>{" "}
+                    {st.note}{" "}
+                    <span className="text-stone-400">(제휴 링크 아님)</span>
+                  </p>
+                ))}
+              </div>
+            )}
+
             {filteredDeals.length === 0 && (
               <div className="text-center text-sm text-stone-500 border border-dashed border-stone-300 rounded-md py-16">
                 조건에 맞는 매물이 없습니다. 필터를 넓혀 보세요.

@@ -16,6 +16,13 @@ export const NEW_BALANCE: BrandConfig = {
   priceCheckedAt: "2026-12-12",
   sizing: "shoe",
   dealSourceNote: "ebay-ag",
+  officialStores: [
+    {
+      name: "Joe's New Balance Outlet (조씨네뉴발)",
+      url: "https://www.joesnewbalanceoutlet.com/",
+      note: "뉴발란스가 운영하는 미국 공식 아울렛입니다. 같은 모델을 세일가로 팔 때가 있으니 함께 비교해 보세요. 미국 내 배송만 되어 배송대행지가 필요하고, 배대지로 보낸 뒤의 분실·파손은 구매자 책임입니다. 이 사이트의 가격 비교에는 포함되지 않습니다.",
+    },
+  ],
   codeLabel: "모델",
   searchPlaceholder: "990, 993, 2002R, 9060",
   sizeChart: [],
