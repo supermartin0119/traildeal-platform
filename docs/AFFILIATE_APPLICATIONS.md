@@ -11,6 +11,10 @@
 - **Patagonia US 제휴 (2026-12-12 확인, 신청 안 함)**: patagonia.com/affiliates.html "Apply Here" → Impact 브랜드 전용 신청(campaign-promo-signup/Patagonia.brand).
   - 신청 화면 기본 조건은 **수수료 1%**(공식 페이지 안내 8%와 다름), 마지막 클릭, 60일, 프로모 코드 주문 0%.
   - 약관(2024-04-01): **"Patagonia does not ship to Freight Forwarders under any circumstances"** → 한국 구매자의 배대지 주문은 불가. TrailDeal 독자 대상과 맞지 않아 보류. 그 밖에 쿠폰·Pro 코드 홍보 금지, 상표 키워드 광고 금지, 파타고니아 사이트 스크래핑 금지, 언제든 해지 가능.
+- **Backcountry 배송 정책 (2026-12-12 공식 페이지 확인)**: 배대지 허용 — "Customers may utilize package forwarders in their discretion" (배송 후 손상 책임은 지지 않음).
+  - 브랜드 계약상 Patagonia·Arc'teryx·The North Face 등은 미국 밖 직배송 불가(주문 취소)지만 "OK to purchase … with an international credit card and have the product shipped to a US address" → 배대지 주소로 구매 가능. (backcountry.com/info/brands-we-cant-ship-outside-us)
+  - EU·EEA·스위스 배송 불가. 국제 주문은 관부가세 구매자 부담.
+  - 제휴: Storyteller(블로그·리뷰·편집) 경로, 30일 쿠키, 상품 데이터 피드, 5영업일 내 수동 심사. 신청 링크 = Impact 브랜드 전용 app.impact.com/campaign-promo-signup/Backcountry.brand
 - (이전 계획) Impact 파트너 가입 (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
   → Patagonia US (Impact, 기본 8%, 상품 피드) / Backcountry (Impact, 상품 피드) 신청
 
