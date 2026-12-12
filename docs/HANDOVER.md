@@ -50,6 +50,7 @@
 - Impact 마켓플레이스 신청 거부(2026-12-12) → docs/AFFILIATE_APPLICATIONS.md.
 
 ## 7. 다음 할 일 (2026-12-12~)
+0-1. **(나중에) 사이트용 개인정보처리방침 공개** — 구매대행과 별개. Backcountry 약관 14조가 게시 요구("to the extent applicable"). 내용: 자동 수집(Cloudflare observability 접속 기록·IP 가능), 수집 안 함(이름·연락처 등, 입력 양식 없음), 브라우저 저장값(가슴둘레 localStorage, 서버 전송 없음), 제휴 링크 클릭 시 외부 판매처 쿠키·정책 적용, 보관 기간, 문의처. 구매대행 항목은 기능 켤 때 추가. 필요한 것: 운영자 이름(상호)·사이트 전용 문의 이메일 (사용자에게 받기). 현재 /privacy 는 구매대행용이라 플래그로 숨김.
 0. **아크테릭스 추가** (대표 모델 5~10개, 국내 공식몰 정가·사이즈표 확인값만, 가품 많은 Beta·Atom 주의) → 노스페이스(국내·미국 공통 판매 모델만). 브랜드 2개가 되면 / 에 브랜드 목록 페이지.
 1. ~~EPN 가입~~ 완료 (2026-12-12, 개인 명의 Wooshin Lim, 표시 이름 TrailDeal, 통화 USD). 캠페인 `default` ID 5339279713 → `backend/.env`·GitHub Secret `EBAY_CAMPAIGN_ID` 반영, 수집 후 매물 240건 모두 공식 제휴 링크(campid) 확인. 조건: 의류 4%, 클릭 후 1일, 마지막 클릭.
    - 2026-12-12 Finance Settings: Billing·Tax Information(간접세 미등록) 완료, Tax Documents W-8BEN(개인, 한미 조약 혜택) 제출 → In Review. Payout Information(계좌/PayPal)은 지급 시점에 요구됨.
