@@ -7,6 +7,9 @@
 - **다음: Impact 파트너 가입** (가입 화면: https://app.impact.com/signup/none/create-new-mediapartner-account-flow.ihtml)
   → Patagonia US (Impact, 기본 8%, 상품 피드) / Backcountry (Impact, 상품 피드) 신청
 
+## 관련
+- 인스타 릴스 홍보 계획: docs/REELS.md
+
 ## 주의
 - 승인 없이 patagonia.com 가격 스크래핑 금지 (약관·프로젝트 원칙). 거절 시 모델별 미국 정가 수동 확인값 사용
 - 제휴 링크를 구매대행 주문에 쓰지 않는다 (self-referral 금지 조항 확인 필요)
