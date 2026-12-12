@@ -1,5 +1,6 @@
 import type { ModelInfo, SizeChartRow } from "@/data/models";
 import { PATAGONIA } from "@/data/brands/patagonia";
+import { NEW_BALANCE } from "@/data/brands/new-balance";
 
 /**
  * 브랜드 하나 = 페이지 하나 (/<slug>).
@@ -19,10 +20,14 @@ export interface BrandConfig {
   officialStoreKr: string;
   /** 국내 정가·사이즈표를 마지막으로 확인한 날 */
   priceCheckedAt: string;
+  /** 사이즈 방식: 의류(가슴둘레 → S/M/L) 또는 신발(국내 mm → US 남성). 기본 의류 */
+  sizing?: "apparel" | "shoe";
+  /** 매물 목록 위 안내 (정품 보증 여부). 없으면 eBay 개인 판매자 경고 */
+  dealSourceNote?: "ebay-private" | "ebay-ag";
   /** 품번 표기 (파타고니아 STY 등) */
   codeLabel: string;
   searchPlaceholder: string;
-  /** 공식 남성 신체 사이즈표. 확인된 것만 넣는다 */
+  /** 공식 남성 신체 사이즈표. 확인된 것만 넣는다 (신발 브랜드는 비워 둔다) */
   sizeChart: SizeChartRow[];
   /** 가슴둘레 외에 표에 보여 줄 열 이름 (없으면 열 숨김) */
   sizeChartColumns: { hip?: string; sleeve?: string };
@@ -36,7 +41,7 @@ export interface BrandConfig {
   models: Record<string, ModelInfo>;
 }
 
-export const BRANDS: BrandConfig[] = [PATAGONIA];
+export const BRANDS: BrandConfig[] = [PATAGONIA, NEW_BALANCE];
 
 export function getBrand(slug: string): BrandConfig | undefined {
   return BRANDS.find((b) => b.slug === slug);

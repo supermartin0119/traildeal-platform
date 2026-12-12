@@ -1,4 +1,4 @@
-﻿"""eBay US 파타고니아 매물 수집 → Supabase deals upsert.
+"""eBay US 매물 수집 (파타고니아 의류 · 뉴발란스 신발) → Supabase deals upsert.
 
 사용법
   python ebay_collector.py            수집 + DB 저장
@@ -14,7 +14,8 @@ import requests
 
 from affiliate import _env, build_affiliate_url
 from common import (
-    SupabaseError, delete_stale_deals, extract_size, is_excluded_title, landed_cost_krw, upsert_deals,
+    SupabaseError, delete_stale_deals, extract_shoe_size, extract_size, is_excluded_title, landed_cost_krw,
+    upsert_deals,
 )
 
 EBAY_CLIENT_ID = _env("EBAY_CLIENT_ID")
@@ -71,6 +72,29 @@ TARGETS = [
      "kr_name": "R1 에어 풀집 후디"},
 ]
 
+# 뉴발란스: eBay 정품 보증(Authenticity Guarantee) 매물만. 운동화는 감정소 검수를 거쳐 배송된다.
+# sty: 프런트 src/data/brands/new-balance.ts 모델 키와 같아야 한다 (모델 단위, 색상 품번 아님)
+# match_any: 제목에 하나는 있어야 함 / exclude: 하나라도 있으면 제외 (다른 세대·파생 모델)
+# 남성(M...)·남녀공용(U..., 미국 남성 사이즈) 품번만. 여성(W...)·아동(GS/PS 등)은 제외
+NB_PLATFORM = "eBay 정품감정 (US)"
+NB_COMMON = {"brand": "NEW BALANCE", "category_ids": "15709", "ag": True, "size_kind": "shoe",
+             "platform": NB_PLATFORM, "min_usd": 50, "max_usd": 400}
+NB_TARGETS = [
+    {**NB_COMMON, "query": "New Balance 990v6", "match_any": ["990V6", "990 V6"], "sty": "NB990V6",
+     "exclude": ["990V5", "990V4", "990V3", "990V7", "990 V7", "U990BK7"], "kr_name": "990v6 Made in USA"},
+    {**NB_COMMON, "query": "New Balance 993", "match_any": ["993"], "match_re": r"(?<![\d.])[MUW]?R?993(?![\d])", "sty": "NB993",
+     "exclude": ["990", "992", "991", "9935"], "kr_name": "993 Made in USA"},
+    {**NB_COMMON, "query": "New Balance 1906R", "match_any": ["1906R", "1906 R"], "sty": "NB1906R",
+     "exclude": ["1906D", "1906L", "1906U", "LOAFER", "UTILITY"], "kr_name": "1906R"},
+    {**NB_COMMON, "query": "New Balance 2002R", "match_any": ["2002R", "2002 R"], "sty": "NB2002R",
+     "exclude": ["2002RX", "GORE-TEX", "GTX", "MULE"], "kr_name": "2002R"},
+    {**NB_COMMON, "query": "New Balance 9060", "match_any": ["9060"], "sty": "NB9060",
+     "exclude": ["MULE", "GTX", "GORE-TEX", "CORDURA"], "kr_name": "9060"},
+]
+# 남성 사이즈표를 쓰므로 여성·아동 품번/표기 제외 (공통 is_excluded_title 외 신발 전용)
+SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|993|2002|1906|9060)\w*|"
+                          r"G[CK]?(?:990|2002|1906|9060)\w*|P[CV]?(?:990|2002|1906|9060)\w*)\b")
+
 
 def get_token():
     if not EBAY_CLIENT_ID or not EBAY_CLIENT_SECRET:
@@ -108,12 +132,12 @@ def item_to_row(item, target):
         "model_name_kr": target["kr_name"],
         "title": title,
         "condition": parse_condition(item),
-        "platform": "eBay (US)",
+        "platform": target.get("platform", "eBay (US)"),
         "origin_country": "US",
         "price_foreign": price,
         "local_shipping": shipping,
         "price_krw_direct": landed_cost_krw("US", price, shipping),
-        "size": extract_size(title),
+        "size": extract_shoe_size(title) if target.get("size_kind") == "shoe" else extract_size(title),
         "color": None,
         "image_url": (item.get("image") or {}).get("imageUrl"),
         "affiliate_url": build_affiliate_url("ebay", raw_url, item.get("itemAffiliateWebUrl")),
@@ -128,32 +152,43 @@ def collect():
         # 응답에 itemAffiliateWebUrl(공식 제휴 링크)을 받기 위한 헤더
         headers["X-EBAY-C-ENDUSERCTX"] = f"affiliateCampaignId={EBAY_CAMPAIGN_ID},affiliateReferenceId=traildeal"
 
-    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0}
-    for t in TARGETS:
-        res = requests.get(SEARCH_URL, headers=headers, timeout=15, params={
-            "q": t["query"],
-            "limit": 50,
-            "filter": f"buyingOptions:{{FIXED_PRICE}},price:[40..{t.get('max_usd', 400)}],priceCurrency:USD,itemLocationCountry:US",
-        })
+    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0}
+    for t in TARGETS + NB_TARGETS:
+        flt = (f"buyingOptions:{{FIXED_PRICE}},price:[{t.get('min_usd', 40)}..{t.get('max_usd', 400)}],"
+               "priceCurrency:USD,itemLocationCountry:US")
+        if t.get("ag"):
+            # 정품 보증 필터는 배송지(미국 우편번호)가 있어야 동작한다. 19720 = 델라웨어(배대지 밀집 지역)
+            flt += ",conditions:{NEW},qualifiedPrograms:{AUTHENTICITY_GUARANTEE},deliveryCountry:US,deliveryPostalCode:19720"
+        params = {"q": t["query"], "limit": 50 if not t.get("ag") else 100, "filter": flt}
+        if t.get("category_ids"):
+            params["category_ids"] = t["category_ids"]
+        res = requests.get(SEARCH_URL, headers=headers, timeout=15, params=params)
         if res.status_code != 200:
             print(f"  [{t['sty']}] 검색 실패 HTTP {res.status_code}: {res.text[:200]}")
             continue
         items = res.json().get("itemSummaries", [])
         kept = 0
         for item in items:
-            title_u = (item.get("title") or "").upper()
-            if not all(w in title_u for w in t["must"]):
+            title_u = (item.get("title") or "").upper().replace("’", "'")
+            if t.get("ag") and "AUTHENTICITY_GUARANTEE" not in (item.get("qualifiedPrograms") or []):
+                skipped["정품보증 아님"] += 1
+                continue
+            if not all(w in title_u for w in t.get("must", [])) or (
+                    t.get("match_any") and not any(w in title_u for w in t["match_any"])) or (
+                    t.get("brand") and t["brand"] not in title_u) or (
+                    t.get("match_re") and not re.search(t["match_re"], title_u)):
                 skipped["제목 불일치"] += 1
                 continue
-            if is_excluded_title(title_u):
+            if is_excluded_title(title_u) or (t.get("size_kind") == "shoe" and SHOE_EXCLUDE.search(title_u)):
                 skipped["여성/아동"] += 1
                 continue
             if any(re.search(rf"\b{re.escape(w)}\b", title_u) for w in t.get("exclude", [])):
                 skipped["다른 제품"] += 1
                 continue
             # "84585FA14" 같은 품번+시즌 표기도 품번으로 본다
-            other_sty = [n for n in re.findall(r"\b(\d{5})(?:[A-Z]{2,4}\d{0,2})?\b", title_u)
-                         if n not in t.get("sty_family", [t["sty"]])]
+            other_sty = [] if t.get("size_kind") == "shoe" else [
+                n for n in re.findall(r"\b(\d{5})(?:[A-Z]{2,4}\d{0,2})?\b", title_u)
+                if n not in t.get("sty_family", [t["sty"]])]
             if other_sty:
                 skipped["다른 STY"] += 1
                 continue
@@ -176,16 +211,17 @@ def main():
     unknown = sum(1 for r in rows if r["size"] == "N/A")
     print(f"총 {len(rows)}건 (사이즈 미확인 {unknown}건)")
     if args.dry_run:
-        for r in rows[:10]:
+        for r in rows[:10] + [r for r in rows if r["sty_code"].startswith("NB")][:25]:
             print(f"  {r['sty_code']} {r['condition']:4} {r['size']:4} ${r['price_foreign']:.2f} "
                   f"→ {r['price_krw_direct']:,}원  {r['title'][:60]}")
         return
     try:
         n = upsert_deals(rows)
         print(f"Supabase 저장 완료: {n}건")
-        if rows:  # 검색이 통째로 실패했을 때 전부 지우지 않도록
-            gone = delete_stale_deals("eBay (US)", run_started)
-            print(f"이번 수집에 없는 매물 삭제 (판매 완료·종료 등): {gone}건")
+        # 검색이 통째로 실패했을 때 전부 지우지 않도록, 이번에 1건 이상 받은 플랫폼만 정리
+        for platform in sorted({r["platform"] for r in rows}):
+            gone = delete_stale_deals(platform, run_started)
+            print(f"[{platform}] 이번 수집에 없는 매물 삭제 (판매 완료·종료 등): {gone}건")
     except SupabaseError as e:
         sys.exit(str(e))
 

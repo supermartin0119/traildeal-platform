@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import { sizeForChest } from "@/data/models";
+import { sizeForChest, mmToUsMen, shoeSizeLabel, usMenToMm } from "@/data/models";
 import { getBrand } from "@/data/brands";
 import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
 import { fetchDeals, DealsSource } from "@/data/deals";
@@ -108,7 +108,17 @@ export default function BrandHome({ slug }: { slug: string }) {
     } catch {}
   }, [userSpec]);
 
-  const mySize = sizeForChest(brand.sizeChart, userSpec.bodyChest);
+  const isShoe = brand.sizing === "shoe";
+  const mySize = isShoe
+    ? mmToUsMen(userSpec.shoeMm ?? 0)
+    : sizeForChest(brand.sizeChart, userSpec.bodyChest);
+  /** 매물 사이즈 표시: 의류 "M (100)", 신발 "US 10 (280)" */
+  const sizeText = (size: string) =>
+    size === "N/A"
+      ? "사이즈 확인 필요"
+      : isShoe
+        ? shoeSizeLabel(size)
+        : `${size}${SIZE_KR_LABEL[size] ? ` (${SIZE_KR_LABEL[size]})` : ""}`;
 
   const [proxyModalDeal, setProxyModalDeal] = useState<
     (DealItem & { calc: LandedCostResult }) | null
@@ -127,7 +137,8 @@ export default function BrandHome({ slug }: { slug: string }) {
           ...deal,
           calc,
           modelInfo,
-          isSizeMatch: Boolean(recSize && deal.size === recSize),
+          // 신발은 발볼 표기("10 2E")를 빼고 비교
+          isSizeMatch: Boolean(recSize && deal.size.split(" ")[0] === recSize),
         };
       })
       .filter(
@@ -151,7 +162,12 @@ export default function BrandHome({ slug }: { slug: string }) {
       if (categoryTab === "NEW" && item.condition !== "NEW") return false;
       if (categoryTab === "USED" && item.condition !== "USED") return false;
       if (categoryTab === "DUTY_FREE" && !item.calc.isDutyFree) return false;
-      if (sizeFilter !== "ALL" && item.size !== sizeFilter) return false;
+      if (
+        sizeFilter !== "ALL" &&
+        item.size !== sizeFilter &&
+        !(isShoe && item.size.split(" ")[0] === sizeFilter)
+      )
+        return false;
       // 슬라이더 최대값이면 "제한 없음"
       if (maxPrice < PRICE_SLIDER_MAX && item.calc.totalKrw > maxPrice)
         return false;
@@ -165,23 +181,30 @@ export default function BrandHome({ slug }: { slug: string }) {
           item.modelInfo?.name || item.modelNameKr,
         ).includes(qNoSpace);
         const matchSty =
-          item.styCode.includes(q) ||
-          Boolean(item.modelInfo?.currentSty?.includes(q));
+          item.styCode.toLowerCase().includes(q) ||
+          Boolean(item.modelInfo?.currentSty?.toLowerCase().includes(q));
         if (!matchTitle && !matchModel && !matchSty) return false;
       }
       return true;
     });
-  }, [worthDeals, categoryTab, searchQuery, sizeFilter, maxPrice]);
+  }, [worthDeals, categoryTab, searchQuery, sizeFilter, maxPrice, isShoe]);
 
   const sizeOptions = useMemo(() => {
     const order = ["XS", "S", "M", "L", "XL", "XXL"];
-    const found = Array.from(new Set(worthDeals.map((d) => d.size)));
+    // 신발은 발볼 구분 없이 숫자 사이즈로 묶는다
+    const found = Array.from(
+      new Set(worthDeals.map((d) => (isShoe ? d.size.split(" ")[0] : d.size))),
+    );
+    if (isShoe)
+      return found.sort(
+        (a, b) => (Number(a) || 99) - (Number(b) || 99) || a.localeCompare(b),
+      );
     return found.sort((a, b) => {
       const ia = order.indexOf(a),
         ib = order.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
     });
-  }, [worthDeals]);
+  }, [worthDeals, isShoe]);
 
   // 매물 카드의 "정품 보증 없음" → 사이즈 가이드 탭의 정품 확인 섹션
   const goAuthGuide = () => {
@@ -293,13 +316,42 @@ export default function BrandHome({ slug }: { slug: string }) {
                       <option key={s} value={s}>
                         {s === "N/A"
                           ? "사이즈 미표기"
-                          : SIZE_KR_LABEL[s]
-                            ? `${s} (${SIZE_KR_LABEL[s]})`
-                            : s}
+                          : isShoe
+                            ? shoeSizeLabel(s)
+                            : SIZE_KR_LABEL[s]
+                              ? `${s} (${SIZE_KR_LABEL[s]})`
+                              : s}
                       </option>
                     ))}
                   </select>
                 </div>
+                {isShoe ? (
+                  <div>
+                    <label className={labelCls}>
+                      내 국내 사이즈 (mm)
+                      {mySize && (
+                        <span className="text-stone-900 font-semibold">
+                          {" "}
+                          → US {mySize}
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      step={5}
+                      placeholder="예: 270"
+                      value={userSpec.shoeMm || ""}
+                      onChange={(e) =>
+                        setUserSpec({
+                          ...userSpec,
+                          shoeMm: Number(e.target.value),
+                        })
+                      }
+                      className={inputCls}
+                    />
+                  </div>
+                ) : (
                 <div>
                   <label className={labelCls}>
                     내 가슴둘레 (몸, cm)
@@ -340,6 +392,7 @@ export default function BrandHome({ slug }: { slug: string }) {
                     </label>
                   </div>
                 </div>
+                )}
                 <div className="col-span-2 lg:col-span-1">
                   <div className="flex justify-between">
                     <span className={labelCls}>최대 가격</span>
@@ -369,7 +422,24 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             )}
 
-            {!dealsLoading && dealsSource === "db" && (
+            {!dealsLoading &&
+              dealsSource === "db" &&
+              brand.dealSourceNote === "ebay-ag" && (
+                <div className="mb-6 text-sm bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3 text-stone-700 leading-relaxed">
+                  모든 매물은 <strong>eBay 정품 보증</strong> 대상입니다. 독립
+                  감정 업체가 실물을 검수한 뒤 발송하며, 감정을 통과하지 못하면
+                  환불됩니다. 판매자는 개인이며 {brand.nameKr} 공인 판매처는
+                  아닙니다.{" "}
+                  <button
+                    onClick={goAuthGuide}
+                    className="underline underline-offset-4 font-semibold"
+                  >
+                    정품 보증과 배대지 이용 시 주의점
+                  </button>
+                </div>
+              )}
+
+            {!dealsLoading && dealsSource === "db" && brand.dealSourceNote !== "ebay-ag" && (
               <div className="mb-6 text-sm bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-stone-700 leading-relaxed">
                 모든 매물은 <strong>eBay 개인 판매자</strong> 상품입니다.{" "}
                 {brand.nameKr} 공인 판매처가 아니며 정품을 보증하지 않습니다.
@@ -430,9 +500,7 @@ export default function BrandHome({ slug }: { slug: string }) {
                     </a>
                     <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                       <span className="border border-stone-300 rounded px-1.5 py-0.5">
-                        {item.size === "N/A"
-                          ? "사이즈 확인 필요"
-                          : `${item.size}${SIZE_KR_LABEL[item.size] ? ` (${SIZE_KR_LABEL[item.size]})` : ""}`}
+                        {sizeText(item.size)}
                       </span>
                       {item.isSizeMatch && (
                         <span className="bg-emerald-900 text-white rounded px-1.5 py-0.5">
@@ -440,13 +508,22 @@ export default function BrandHome({ slug }: { slug: string }) {
                         </span>
                       )}
                     </div>
-                    {item.platform.startsWith("eBay") && (
+                    {item.platform.includes("정품감정") ? (
                       <button
                         onClick={goAuthGuide}
-                        className="mt-1.5 self-start text-[11px] text-amber-800 hover:underline"
+                        className="mt-1.5 self-start text-[11px] text-emerald-800 hover:underline"
                       >
-                        개인 판매자 · 정품 보증 없음 ⓘ
+                        ✓ eBay 정품 감정 후 발송 ⓘ
                       </button>
+                    ) : (
+                      item.platform.startsWith("eBay") && (
+                        <button
+                          onClick={goAuthGuide}
+                          className="mt-1.5 self-start text-[11px] text-amber-800 hover:underline"
+                        >
+                          개인 판매자 · 정품 보증 없음 ⓘ
+                        </button>
+                      )
                     )}
 
                     <div className="mt-3">
@@ -513,6 +590,81 @@ export default function BrandHome({ slug }: { slug: string }) {
               </p>
             </section>
 
+            {isShoe ? (
+              <section className="grid md:grid-cols-2 gap-10">
+                <div>
+                  <h2 className="font-semibold">내 사이즈 찾기</h2>
+                  <p className="text-sm text-stone-500 mt-1">
+                    국내에서 신는 운동화 사이즈(mm)를 넣으면 미국 남성 사이즈로
+                    바꿔 드립니다. 뉴발란스 기준이 가장 정확합니다.
+                  </p>
+                  <div className="flex items-center gap-2 mt-4 max-w-xs">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      step={5}
+                      placeholder="예: 270"
+                      value={userSpec.shoeMm || ""}
+                      onChange={(e) =>
+                        setUserSpec({
+                          ...userSpec,
+                          shoeMm: Number(e.target.value),
+                        })
+                      }
+                      className={inputCls}
+                    />
+                    <span className="text-sm text-stone-500">mm</span>
+                  </div>
+                  {mySize && (
+                    <div className="mt-6 border-t border-stone-200 pt-5">
+                      <div className="text-xs text-stone-500">미국 남성 사이즈</div>
+                      <div className="text-4xl font-bold mt-1">US {mySize}</div>
+                      <p className="text-xs text-stone-500 mt-2 leading-relaxed">
+                        {brand.sizeAdvice}
+                      </p>
+                      <button
+                        onClick={() => goDeals({ size: mySize })}
+                        className="mt-4 h-10 px-4 text-sm bg-stone-900 text-white rounded-md hover:bg-stone-700"
+                      >
+                        US {mySize} 매물 보기
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className="font-semibold">남성 사이즈 변환표</h2>
+                  <table className="w-full text-sm mt-4">
+                    <thead>
+                      <tr className="text-left text-xs text-stone-500 border-b border-stone-200">
+                        <th className="py-2 font-normal">US 남성</th>
+                        <th className="py-2 font-normal">국내 (mm)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Array.from({ length: 15 }, (_, i) => 6.5 + i * 0.5).map(
+                        (us) => (
+                          <tr
+                            key={us}
+                            className={`border-b border-stone-100 ${
+                              `${us}` === mySize ? "bg-stone-100 font-semibold" : ""
+                            }`}
+                          >
+                            <td className="py-1.5 pl-1">{us}</td>
+                            <td className="py-1.5">{usMenToMm(us)}</td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                  {brand.sizeChartFootnote && (
+                    <p className="text-xs text-stone-400 mt-2">
+                      {brand.sizeChartFootnote}
+                    </p>
+                  )}
+                </div>
+              </section>
+            ) : (
             <section className="grid md:grid-cols-2 gap-10">
               <div>
                 <h2 className="font-semibold">내 사이즈 찾기</h2>
@@ -606,9 +758,12 @@ export default function BrandHome({ slug }: { slug: string }) {
                 )}
               </div>
             </section>
+            )}
 
             <section>
-              <h2 className="font-semibold">모델별 품번 · 핏 · 국내 정가</h2>
+              <h2 className="font-semibold">
+                {isShoe ? "모델별 품번 · 국내 정가" : "모델별 품번 · 핏 · 국내 정가"}
+              </h2>
               <div className="mt-4 border-t border-stone-200">
                 {Object.entries(brand.models).map(([sty, info]) => {
                   const cur = info.currentSty || sty;
@@ -625,14 +780,18 @@ export default function BrandHome({ slug }: { slug: string }) {
                       </div>
                       <div className="text-stone-600">
                         {brand.codeLabel} {cur}
-                        {cur !== sty && (
+                        {cur !== sty && !isShoe && (
                           <span className="block text-xs text-stone-400">
                             이전 세대 {sty}
                           </span>
                         )}
                       </div>
                       <div className="text-stone-600">
-                        {info.officialFit === "Slim" ? "슬림 핏" : "레귤러 핏"}
+                        {isShoe
+                          ? info.fitType
+                          : info.officialFit === "Slim"
+                            ? "슬림 핏"
+                            : "레귤러 핏"}
                       </div>
                       <div className="text-stone-600">
                         {won(info.domesticPrice)}

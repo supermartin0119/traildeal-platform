@@ -32,7 +32,7 @@ export interface DealsResult {
   error?: string;
 }
 
-const MAX_ROWS = 300;
+const MAX_ROWS = 600;
 /** eBay API 약관: 표시하는 매물 정보는 eBay보다 6시간 이상 오래되면 안 됨 */
 export const MAX_AGE_HOURS = 6;
 

@@ -171,3 +171,29 @@ EXCLUDE_TITLE = re.compile(r"\b(WOMEN|WOMEN'?S|WMNS|WOMANS?|LADIES|GIRLS?|BOYS?|
 
 def is_excluded_title(title: str) -> bool:
     return bool(EXCLUDE_TITLE.search((title or "").upper().replace("’", "'")))
+
+
+# ---------------------------------------------------------------- 신발 사이즈 (미국 남성)
+# 반환: "10", "10.5", 발볼이 넓으면 "10 2E" / "10 4E". 못 찾거나 서로 다른 사이즈가 둘 이상이면 UNKNOWN_SIZE
+# "Men's 12 W 13.5" 처럼 여성 사이즈를 함께 적은 경우 W 뒤 숫자는 여성 사이즈라 무시한다.
+_SHOE_NUM = r"(\d{1,2}(?:\.[05])?)"
+_SHOE_CTX = re.compile(
+    r"(?:\bSIZE|\bSZ\.?|\bUS|\bMEN'?S|\bMENS|\bMEN|\bM)\s*[:#\-]?\s*" + _SHOE_NUM +
+    r"(?!\s*[-–/,&]\s*\d)"                   # "8-13", "10/11", "10.5,9.5" 같은 범위·목록은 제외
+    r"(?:M\b)?(?![\d.])")                     # "9M" (M = 남성/보통 발볼)
+_SHOE_TAIL = re.compile(r"\b" + _SHOE_NUM + r"\s*(?:4E|2E|EE|D)\b")  # "11D", "12.5 2E" (앞에 문맥 없이)
+_WIDE4 = re.compile(r"\b(4E|EEEE|X-?WIDE|EXTRA[ -]WIDE)\b")
+_WIDE2 = re.compile(r"\b(2E|EE|WIDE)\b|\d\s*W\b(?!\s*\d)")
+
+
+def extract_shoe_size(title: str) -> str:
+    t = (title or "").upper().replace("’", "'")
+    nums = set()
+    for m in list(_SHOE_CTX.finditer(t)) + list(_SHOE_TAIL.finditer(t)):
+        num = float(m.group(1))
+        if 4 <= num <= 16:
+            nums.add(f"{num:g}")
+    if len(nums) != 1:
+        return UNKNOWN_SIZE
+    width = "4E" if _WIDE4.search(t) else "2E" if _WIDE2.search(t) else ""
+    return nums.pop() + (f" {width}" if width else "")

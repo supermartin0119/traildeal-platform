@@ -1,9 +1,11 @@
-import { sizeForChest } from "@/data/models";
+import { sizeForChest, mmToUsMen } from "@/data/models";
 import { findModel } from "@/data/brands";
 
 export interface UserSpec {
   /** 몸의 가슴둘레 (cm). 0 이면 미입력 */
   bodyChest: number;
+  /** 평소 신는 국내 신발 사이즈 (mm, 예: 270). 0 이면 미입력 */
+  shoeMm?: number;
   fitPref: "SLIM" | "REGULAR" | "OVER";
   isActive: boolean;
 }
@@ -105,7 +107,10 @@ export function recommendSizeForModel(
   styCode: string,
 ): string | null {
   const found = findModel(styCode);
-  if (!userSpec?.bodyChest || !found) return null;
+  if (!found) return null;
+  // 신발: 국내 mm → 미국 남성 사이즈 (발볼 표기는 비교에서 뺀다)
+  if (found.brand.sizing === "shoe") return mmToUsMen(userSpec?.shoeMm ?? 0);
+  if (!userSpec?.bodyChest) return null;
   const chart = found.brand.sizeChart;
   const base = sizeForChest(chart, userSpec.bodyChest);
   const order = chart.map((r) => r.size);

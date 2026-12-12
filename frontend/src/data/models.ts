@@ -35,3 +35,25 @@ export function sizeForChest(
 
 export const GLOBAL_FALLBACK_IMG =
   "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80";
+
+/**
+ * 신발: 미국 남성 사이즈 ↔ 국내 사이즈(mm).
+ * 뉴발란스 국제 사이즈표의 CM 표기 기준 (US 남성 9 = 27 cm = 국내 270, 반 치수마다 5mm).
+ * 발 길이가 아니라 사이즈 표기 체계이며, 국내 공식몰도 같은 mm 표기를 쓴다.
+ */
+export function usMenToMm(us: number): number {
+  return Math.round((us + 18) * 10);
+}
+
+export function mmToUsMen(mm: number): string | null {
+  if (!mm || mm < 230 || mm > 340 || mm % 5 !== 0) return null;
+  return `${mm / 10 - 18}`;
+}
+
+/** 매물 사이즈 문자열("10", "10.5 2E")을 화면 표시용으로: "US 10 (280)" / "US 10.5 (285) 발볼 넓음 2E" */
+export function shoeSizeLabel(size: string): string {
+  const [num, width] = size.split(" ");
+  const us = Number(num);
+  if (!Number.isFinite(us)) return size;
+  return `US ${num} (${usMenToMm(us)})${width ? ` ${width}` : ""}`;
+}
