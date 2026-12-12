@@ -6,5 +6,10 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "traildeal" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // 사용자 지정 도메인 (DNS 기록은 Cloudflare가 자동 생성). 루트 → www 리다이렉트는 next.config.ts
+  "routes": [
+    { "pattern": "www.gotraildeal.com", "custom_domain": true },
+    { "pattern": "gotraildeal.com", "custom_domain": true }
+  ]
 }
