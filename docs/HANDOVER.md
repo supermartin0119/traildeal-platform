@@ -16,7 +16,7 @@
 - **Frontend (Next.js):**
   - Root Directory: `frontend`
   - 배포 호스팅: **Vercel** (`Production` 배포 완료 및 환경변수 반영 재배포 완료)
-  - **Live URL:** `https://traildeal-platform.vercel.app`
+  - **Live URL:** `https://www.gotraildeal.com` (예전 `https://traildeal-platform.vercel.app` 도 동작)
   - 패키지: `@supabase/supabase-js` 설치 완료, `frontend/src/utils/supabase.ts` 클라이언트 모듈 생성 완료.
 - **Database (Supabase PostgreSQL):**
   - 프로젝트명: `traildeal-db` (Organization: `TrailDeal`, Region: `Northeast Asia (Seoul)`)
@@ -40,7 +40,7 @@
 4. **어필리에이트 링크 빌더 모듈화** — 플랫폼별(eBay·Backcountry·REI…) 파라미터를 환경변수 유무에 따라 안전하게 조립.
 
 ## 6. 진행 현황 (2026-12-11 종료 시점)
-- 라이브: https://traildeal-platform.vercel.app (main push = 배포). 마지막 커밋 efb2f96.
+- 라이브: https://www.gotraildeal.com (main push = 배포). 마지막 커밋 efb2f96.
 - eBay Production 키 + 4시간마다 GitHub Actions 자동 수집 (`.github/workflows/collect-ebay.yml`). 10개 모델, 약 240건.
 - 모델 10개(`frontend/src/data/models.ts`, `backend/ebay_collector.py` TARGETS): 레트로-X, 스냅-T, 토렌트쉘 3L, 다운 스웨터, 나노 퍼프, 베터 스웨터, 피츠로이 다운 후디/재킷, 레트로 파일, R1 에어 풀집 후디. 국내 정가·품번·핏은 patagonia.co.kr 확인값.
 - 환율: Frankfurter v2 자동 (/api/fx, 수집기). 사이즈: 공식 남성 신체 사이즈표 + 몸 가슴둘레 입력. 비공식 실측표는 삭제.

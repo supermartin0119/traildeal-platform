@@ -46,7 +46,8 @@ docs/  인수인계(HANDOVER.md), 제휴 신청 문구
 ## 4. 인프라
 
 - GitHub `supermartin0119/traildeal-platform`, **`main` 푸시 = Vercel 프로덕션 자동 배포** → 푸시는 사용자 확인 후에만.
-- Live: https://traildeal-platform.vercel.app
+- Live: https://www.gotraildeal.com (2026-12-12 연결. 도메인은 Cloudflare Registrar, DNS도 Cloudflare: @·www CNAME → Vercel, 프록시 끔(DNS only). gotraildeal.com → www 308). 예전 주소 traildeal-platform.vercel.app 도 동작
+- Vercel 약관: Hobby(무료)는 "personal or non-commercial use" 전용. 제휴 수익이 생기기 전에 Pro 전환 또는 다른 호스팅 이전 필요
 - Supabase `traildeal-db` (Seoul): https://dgqctnpsjjrkvlehhhts.supabase.co
 
 ## 5. 명령어
