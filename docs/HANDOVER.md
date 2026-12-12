@@ -31,7 +31,7 @@
 
 ## 4. 환경변수 현황 (값은 .env 파일에만 — 여기 적지 않음)
 - 프론트엔드 (`frontend/.env.local`, GitHub Variables — Cloudflare 빌드 때 사용): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(sb_publishable_…)
-- 백엔드 (`backend/.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(sb_secret_…), `EBAY_CLIENT_ID`·`EBAY_CLIENT_SECRET`(eBay Developers 심사 중), `EBAY_CAMPAIGN_ID`(EPN 가입 후)
+- 백엔드 (`backend/.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(sb_secret_…), `EBAY_CLIENT_ID`·`EBAY_CLIENT_SECRET`(eBay Developers 심사 중), `EBAY_CAMPAIGN_ID`(EPN 캠페인 ID, 설정됨)
 
 ## 5. 개발 태스크 (우선순위순)
 1. **프론트 ↔ Supabase deals 연동** — 최신순 조회, 0건이면 샘플(Mock) 카드로 대체, 1건 이상이면 DB 데이터. STY·NEW/USED·사이즈·최대 예산 필터와 원화 계산 검증.
@@ -47,7 +47,8 @@
 - 화면: 매물 보기 / 사이즈 가이드 / 관부가세 계산기. 구매대행·개인정보처리방침은 플래그로 꺼 둠.
 
 ## 7. 다음 할 일 (2026-12-12~)
-1. **EPN(eBay Partner Network) 가입** — 사용자가 직접 가입(명의: 본인 vs 배우자 사업자 결정, 세무 상담 권장). 승인 후 캠페인 ID → `backend/.env` `EBAY_CAMPAIGN_ID` + GitHub Secret `EBAY_CAMPAIGN_ID` (Claude가 입력, 값 출력 금지).
+1. ~~EPN 가입~~ 완료 (2026-12-12, 개인 명의 Wooshin Lim, 표시 이름 TrailDeal, 통화 USD). 캠페인 `default` ID 5339279713 → `backend/.env`·GitHub Secret `EBAY_CAMPAIGN_ID` 반영, 수집 후 매물 240건 모두 공식 제휴 링크(campid) 확인. 조건: 의류 4%, 클릭 후 1일, 마지막 클릭.
+   - 남은 일(사용자): EPN Finance Settings에서 Tax Information(간접세)·Tax Documents(W-8BEN) 제출, Payout Information(계좌/PayPal)은 지급 시점에 요구됨.
 2. **다른 판매처 연결 검토** — 공식 피드/API만(스크래핑 금지). 후보: AvantLink·Impact 등 제휴 네트워크의 상품 피드(Backcountry, REI 등). 각 네트워크 가입·광고주 승인 조건, 피드 약관(가격 표시 갱신 주기 등)을 공식 문서로 먼저 확인. Moosejaw는 운영 여부 재확인 필요.
 3. ~~도메인 연결~~ 완료 (gotraildeal.com, Cloudflare Workers).
    - 남은 정리: 며칠(2026-12-12부터) 문제없으면 Vercel 프로젝트의 Git 자동 배포 끄기·도메인 해제 (프로젝트는 되돌리기용으로 유지).
