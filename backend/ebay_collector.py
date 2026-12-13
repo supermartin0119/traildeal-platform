@@ -159,7 +159,7 @@ RL_TARGETS = [
      "exclude": [w for w in RL_SKIP if w not in ("LONG SLEEVE", "LONG-SLEEVE", "L/S")] + ["SLIM", "CUSTOM", "SHORT SLEEVE", "SHORT-SLEEVE", "S/S", "BIG SHIRT"],
      "kr_name": "클래식핏 옥스포드 셔츠"},
     {**RL_COMMON, "query": "Polo Ralph Lauren Cable Knit Cotton Sweater", "must": ["CABLE", "COTTON", "SWEATER"], "sty": "RL-CABLE",
-     "exclude": RL_SKIP + ["VEST", "QUARTER", "1/4", "ZIP", "CARDIGAN", "HOOD", "POLO-COLLAR", "POLO SWEATER", "SHORT SLEEVE", "SHORT-SLEEVE"], "kr_name": "케이블 니트 코튼 스웨터"},
+     "exclude": RL_SKIP + ["VEST", "QUARTER", "1/4", "ZIP", "CARDIGAN", "HOOD", "POLO-COLLAR", "POLO COLLAR", "POLO SWEATER", "SHORT SLEEVE", "SHORT-SLEEVE"], "kr_name": "케이블 니트 코튼 스웨터"},
     {**RL_COMMON, "query": "Polo Ralph Lauren Cable Knit Quarter Zip Sweater", "must": ["CABLE"], "match_any": ["QUARTER", "1/4"],
      "sty": "RL-CABLE-QZ", "exclude": RL_SKIP + ["VEST", "FLEECE"], "kr_name": "케이블 니트 쿼터 지퍼 스웨터"},
     {**RL_COMMON, "query": "Polo Ralph Lauren Gorham Down Jacket", "must": ["GORHAM"], "sty": "RL-GORHAM", "max_usd": 600,
