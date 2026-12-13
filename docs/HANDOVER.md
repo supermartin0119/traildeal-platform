@@ -69,3 +69,6 @@
 - /patagonia 매물 목록 위 접이식 "일본 중고 시세도 보기": 모델별 Buyee 메루카리 검색 링크(`ModelInfo.jpQuery`, BrandHome `buyeeSearchUrl`). 가격 수집·표시 없음 (메루카리·야후옥션 공식 피드 없음, 스크래핑 금지).
 - 제휴: Buyee는 Indoleads 네트워크(CPS, 쿠키 30일, 보류 45일, 딥링크 허용 — Indoleads 공지 2026-05-07 기준). 수수료율·금지 홍보 방식·한국 사이트 승인 여부는 공개 페이지에 없음 → Indoleads 가입 후 오퍼 약관 확인(사용자). 승인 전까지 일반 링크(nofollow), 승인되면 딥링크로 감싸고 rel=sponsored.
 - 뉴발란스는 정품 보증 매물만 다루므로 일본 중고 링크 없음. ZenMarket은 제휴 프로그램 없음, 몽벨 일본몰은 제휴·피드 없음 → 보류. REI(AvantLink 약 5%)는 배대지 배송 정책 확인 후 신청 검토.
+
+## 살로몬 추가 (2026-12-13)
+- /salomon (frontend/src/data/brands/salomon.ts, backend SAL_TARGETS). 뉴발란스와 같은 방식: eBay 정품 보증 신품만, 신발 사이즈. 상세·근거는 docs/SALOMON_HOKA.md. 호카는 보류.

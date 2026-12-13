@@ -92,6 +92,20 @@ NB_TARGETS = [
     {**NB_COMMON, "query": "New Balance 9060", "match_any": ["9060"], "sty": "NB9060",
      "exclude": ["MULE", "GTX", "GORE-TEX", "CORDURA"], "kr_name": "9060"},
 ]
+# 살로몬: 뉴발란스와 같은 방식 (정품 보증 신품만, 남성/남녀공용). sty 는 src/data/brands/salomon.ts 모델 키.
+# 국내 정가가 기본 모델(GTX 아님) 기준이라 GTX 는 제외. 파생 모델(XT-6 Expanse 등)·이전 세대도 제외.
+SAL_COMMON = {**NB_COMMON, "brand": "SALOMON", "min_usd": 60}
+SAL_GTX = ["GTX", "GORE-TEX", "GORETEX", "GORE TEX"]
+SAL_TARGETS = [
+    {**SAL_COMMON, "query": "Salomon XT-6", "match_any": ["XT-6", "XT6", "XT 6"], "sty": "SAL-XT6",
+     "exclude": SAL_GTX + ["EXPANSE", "MID", "SKYLINE", "RECUT", "FT", "ADV", "MULE", "CLOG"], "kr_name": "XT-6"},
+    {**SAL_COMMON, "query": "Salomon XT-4 OG", "match_any": ["XT-4", "XT4", "XT 4"], "sty": "SAL-XT4OG",
+     "exclude": SAL_GTX + ["MID", "ADV", "MULE"], "kr_name": "XT-4 OG"},
+    {**SAL_COMMON, "query": "Salomon XT-Whisper", "match_any": ["WHISPER"], "sty": "SAL-XTWHISPER",
+     "exclude": SAL_GTX, "kr_name": "XT-위스퍼"},
+    {**SAL_COMMON, "query": "Salomon XA Pro 3D V9", "match_any": ["V9"], "must": ["XA", "PRO"], "sty": "SAL-XAPRO3DV9",
+     "exclude": SAL_GTX + ["V8", "V7", "MID", "CSWP", "J"], "kr_name": "XA 프로 3D V9"},
+]
 # 남성 사이즈표를 쓰므로 여성·아동 품번/표기 제외 (공통 is_excluded_title 외 신발 전용)
 SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|993|2002|1906|9060)\w*|"
                           r"G[CK]?(?:990|2002|1906|9060)\w*|P[CV]?(?:990|2002|1906|9060)\w*)\b")
@@ -167,7 +181,7 @@ def collect():
                "X-EBAY-C-ENDUSERCTX": ",".join(ctx)}
 
     rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0, "배송비 미확인": 0}
-    for t in TARGETS + NB_TARGETS:
+    for t in TARGETS + NB_TARGETS + SAL_TARGETS:
         flt = (f"buyingOptions:{{FIXED_PRICE}},price:[{t.get('min_usd', 40)}..{t.get('max_usd', 400)}],"
                "priceCurrency:USD,itemLocationCountry:US")
         if t.get("ag"):
@@ -228,7 +242,7 @@ def main():
     unknown = sum(1 for r in rows if r["size"] == "N/A")
     print(f"총 {len(rows)}건 (사이즈 미확인 {unknown}건)")
     if args.dry_run:
-        for r in rows[:10] + [r for r in rows if r["sty_code"].startswith("NB")][:25]:
+        for r in rows[:10] + [r for r in rows if r["sty_code"].startswith(("NB", "SAL-"))][:40]:
             print(f"  {r['sty_code']} {r['condition']:4} {r['size']:4} ${r['price_foreign']:.2f} "
                   f"→ {r['price_krw_direct']:,}원  {r['title'][:60]}")
         return

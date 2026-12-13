@@ -1,6 +1,7 @@
 import type { ModelInfo, SizeChartRow } from "@/data/models";
 import { PATAGONIA } from "@/data/brands/patagonia";
 import { NEW_BALANCE } from "@/data/brands/new-balance";
+import { SALOMON } from "@/data/brands/salomon";
 
 /**
  * 브랜드 하나 = 페이지 하나 (/<slug>).
@@ -43,7 +44,7 @@ export interface BrandConfig {
   models: Record<string, ModelInfo>;
 }
 
-export const BRANDS: BrandConfig[] = [PATAGONIA, NEW_BALANCE];
+export const BRANDS: BrandConfig[] = [PATAGONIA, NEW_BALANCE, SALOMON];
 
 export function getBrand(slug: string): BrandConfig | undefined {
   return BRANDS.find((b) => b.slug === slug);

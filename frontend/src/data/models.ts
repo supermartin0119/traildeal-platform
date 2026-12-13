@@ -41,6 +41,7 @@ export const GLOBAL_FALLBACK_IMG =
 /**
  * 신발: 미국 남성 사이즈 ↔ 국내 사이즈(mm).
  * 뉴발란스 국제 사이즈표의 CM 표기 기준 (US 남성 9 = 27 cm = 국내 270, 반 치수마다 5mm).
+ * 살로몬 코리아 공식 사이즈 가이드의 한국(KR) 열도 같다 (US 9 M = 27, 2026-12-13 확인).
  * 발 길이가 아니라 사이즈 표기 체계이며, 국내 공식몰도 같은 mm 표기를 쓴다.
  */
 export function usMenToMm(us: number): number {
