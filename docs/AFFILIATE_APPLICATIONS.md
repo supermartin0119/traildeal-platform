@@ -16,7 +16,7 @@
   - EU·EEA·스위스 배송 불가. 국제 주문은 관부가세 구매자 부담.
   - 제휴: Storyteller(블로그·리뷰·편집) 경로, 30일 쿠키, 상품 데이터 피드, 5영업일 내 수동 심사. 신청 링크 = Impact 브랜드 전용 app.impact.com/campaign-promo-signup/Backcountry.brand
 - **Joe's New Balance Outlet (조씨네뉴발) — 신청 보류 (2026-12-12)**: Impact 브랜드 링크(app.impact.com/campaign-promo-signup/Joes-New-Balance-Outlet.brand). 조건 2%, 주문당 최대 $50, 30일 마지막 클릭, 조건 변경 1일 통지. 약관(NB Affiliate Terms, 2026-06, New Balance Athletics 직접 계약) 1.3(p) "미국 외 기반이거나 주로 미국 외 이용자를 대상으로 하는 사이트"는 부적합 사이트 → 한국 이용자 대상인 TrailDeal은 해당. 1.3(q) 개인정보처리방침 게시 필수. 신청하면 거절되거나 승인 후에도 해지 사유라 보류. 제휴 없이 가격 데이터를 받을 방법(스크래핑 금지)도 없음.
-- **Backcountry 제휴 신청 완료 (2026-12-12, 검토 중)**: Impact 브랜드 전용 링크로 신청, 알림 "신청서는 곧 검토될 것" 수신. 공식 안내상 5영업일 내 수동 심사.
+- **Backcountry 제휴 거절 (2026-12-13 메일 "프로모션 요청 거절됨")** — 이전 기록: **Backcountry 제휴 신청 완료 (2026-12-12, 검토 중)**: Impact 브랜드 전용 링크로 신청, 알림 "신청서는 곧 검토될 것" 수신. 공식 안내상 5영업일 내 수동 심사.
   - 조건: 8%(약관 기본 5%), 마지막 클릭 30일, 배송된 주문만, 상품권·Summit Club+·일부 자전거 브랜드 제외.
   - 약관(2026-05-06) 주의: 제휴 링크로 산 물건 재판매·상업 이용 금지(15-t, 구매대행에 제휴 링크 금지) / 개인정보처리방침 게시(14) / AI 생성 콘텐츠 사전 고지(13-b) / 피드를 외부 가격비교 엔진에 제공 금지(15-r) / "공인 판매점·공식 사이트" 표시 금지 / Backcountry 상표 검색광고·쿠폰 임의 게시 금지 / 7일 통지로 해지 가능.
   - 설문 답: 홍보 방식(피드로 브랜드 페이지에 실구매가 비교 + 상품 딥링크, 배대지 이용, 쿠폰·검색광고·이메일 없음, AI 보조 문구 고지), 인플루언서 아님, 커뮤니티 파트너 아님.
@@ -54,3 +54,17 @@ For each product we show the total landed cost in Korean won (item price, US-to-
 We currently focus on Patagonia core styles and plan to add other outdoor brands. Backcountry's product data feed would let us show accurate, up-to-date prices and stock with direct links to Backcountry product pages.
 
 New site, growing through organic search in Korea. We do not use coupon-only pages or bid on Backcountry brand terms.
+
+## END. (2026-12-13 준비)
+- 공식 제휴 페이지(endclothing.com/affiliate-program): Impact 운영, "Up-to-date product feeds available", 국가 제한 문구 없음, 수수료·쿠키 기간 미공개(문의 affiliates@endclothing.com).
+- 신청 링크(Impact 브랜드 전용, 존재 확인 2026-12-13): https://app.impact.com/campaign-promo-signup/END-Clothing.brand — 기존 Impact 계정으로 로그인 후 신청.
+- 미국 판매처와 달리 한국 직배송 판매처 → 배대지 없이 END. 가격 + 한국 배송비 + 관부가세로 계산해야 함. 관부가세 선결제(DDP) 여부·배송비는 승인 후 피드·결제 화면으로 확인.
+
+## 소개글 — END.
+TrailDeal (www.gotraildeal.com) is a price-comparison and buying-guide site for shoppers in Korea who buy brands such as Patagonia, Salomon, New Balance, Ralph Lauren and lululemon from overseas.
+
+For each product we show the total cost in Korean won, including shipping, duties and VAT, next to the official Korean retail price, so readers can see the real saving before they buy. Each brand page also has the brand's official size chart and fit labels, plus guidance on buying genuine products.
+
+END. ships directly to Korea and carries many of the brands we cover. Your product feed would let us list END. products with accurate, up-to-date prices and stock, and send readers straight to END. product pages.
+
+We are a new site growing through organic search in Korea. We do not run coupon or cashback pages, and we do not bid on END. brand terms.
