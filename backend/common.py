@@ -145,8 +145,8 @@ _SIZE_PATTERNS = [
     ("XXL", r"\b(XXL|2XL|XX-LARGE|XX LARGE)\b"),
     ("XL", r"\b(XL|X-LARGE|EXTRA LARGE|EXTRA-LARGE)\b"),
     ("XS", r"\b(XS|X-SMALL|EXTRA SMALL|EXTRA-SMALL)\b"),
-    ("L", r"\bLARGE\b"),
-    ("M", r"\bMEDIUM\b"),
+    ("L", r"\b(LARGE|LG|LRG)\b"),
+    ("M", r"\b(MEDIUM|MED)\b"),
     ("S", r"\bSMALL\b"),
 ]
 # 한 글자 사이즈(S/M/L)는 오탐이 많아 'Size M', 'Sz L', "Men's M", '- M', 끝의 ' M' 같은 문맥에서만 인정
@@ -172,6 +172,30 @@ def extract_size(title: str) -> str:
     if m:
         found.add(m.group(1) or m.group(2))
     return found.pop() if len(found) == 1 else UNKNOWN_SIZE
+
+
+# ---------------------------------------------------------------- 바지 허리 사이즈 (인치)
+# "32x32", "32 X 30", "W32", "32W", "Waist 32", "Size 32" → "W32". 못 찾거나 서로 다른 값이 둘 이상이면 UNKNOWN_SIZE
+_WAIST_PATS = [
+    re.compile(r"(?<![\d.])(2[6-9]|3\d|4[0-4])\s*[X×]\s*(?:2[6-9]|3[0-6])(?![\d.])"),
+    re.compile(r"\bW\s?(2[6-9]|3\d|4[0-4])(?![\d.])"),
+    re.compile(r"(?<![\d.])(2[6-9]|3\d|4[0-4])\s?W\b"),
+    re.compile(r"\b(?:WAIST|SIZE|SZ\.?|MEN'?S|MENS|MEN)\s*[:#\-]?\s*(2[6-9]|3\d|4[0-4])(?!\d|\.\d|[\"”]|\s*[-–/]\s*\d|\s*(?:IN\b|INCH|L\b))"),
+]
+
+
+def extract_waist(title: str) -> str:
+    t = (title or "").upper().replace("’", "'")
+    found = set()
+    for pat in _WAIST_PATS:
+        found.update(m.group(1) for m in pat.finditer(t))
+    if not found:
+        # 문맥 없는 숫자 하나 ("... 32L Warpstreme 31 Black"): 인심 길이(32L, 34") 를 지우고 남은 26~44 가 하나뿐일 때만
+        rest = re.sub(r"(?<![\d.])\d{2}\s*(?:[\"”]\s*L?|L)\b|\$\s?\d+|\d+\s*(?:FILL|%)", " ", t)
+        nums = re.findall(r"(?<![\d.$])(2[6-9]|3\d|4[0-4])(?![\d%]|\.\d)", rest)
+        if len(set(nums)) == 1:
+            found.add(nums[0])
+    return f"W{found.pop()}" if len(found) == 1 else UNKNOWN_SIZE
 
 
 # 남성 모델 기준 사이즈표를 쓰므로 여성·아동용은 수집하지 않는다

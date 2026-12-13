@@ -3,6 +3,7 @@ import { PATAGONIA } from "@/data/brands/patagonia";
 import { NEW_BALANCE } from "@/data/brands/new-balance";
 import { SALOMON } from "@/data/brands/salomon";
 import { RALPH_LAUREN } from "@/data/brands/ralph-lauren";
+import { LULULEMON } from "@/data/brands/lululemon";
 
 /**
  * 브랜드 하나 = 페이지 하나 (/<slug>).
@@ -40,6 +41,10 @@ export interface BrandConfig {
   /** 가슴둘레 외에 표에 보여 줄 열 이름 (없으면 열 숨김) */
   sizeChartColumns: { hip?: string; sleeve?: string };
   sizeChartFootnote?: string;
+  /** S/M/L 옆에 보여 줄 국내 표기 (없으면 XS 90 ~ XXL 115 기본값) */
+  sizeKrLabels?: Record<string, string>;
+  /** 바지 허리 사이즈표 (허리 인치 → 몸 허리둘레 cm). 매물 사이즈 "W32" 표시에 쓴다 */
+  waistChart?: { us: number; cm: number }[];
   sizeAdvice: string;
   /** 해외 매물 살 때 확인할 것 */
   buyingTips: string[];
@@ -49,7 +54,7 @@ export interface BrandConfig {
   models: Record<string, ModelInfo>;
 }
 
-export const BRANDS: BrandConfig[] = [PATAGONIA, RALPH_LAUREN, NEW_BALANCE, SALOMON];
+export const BRANDS: BrandConfig[] = [PATAGONIA, RALPH_LAUREN, LULULEMON, NEW_BALANCE, SALOMON];
 
 export function getBrand(slug: string): BrandConfig | undefined {
   return BRANDS.find((b) => b.slug === slug);

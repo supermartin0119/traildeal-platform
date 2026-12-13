@@ -15,7 +15,7 @@ import requests
 from affiliate import _env, build_affiliate_url
 from seller_check import feedback_token, flagged_sellers
 from common import (
-    SupabaseError, delete_stale_deals, has_deal_columns, extract_shoe_size, extract_size, is_excluded_title, landed_cost_krw,
+    SupabaseError, delete_stale_deals, has_deal_columns, extract_shoe_size, extract_size, extract_waist, is_excluded_title, landed_cost_krw,
     upsert_deals,
 )
 
@@ -168,6 +168,24 @@ RL_TARGETS = [
     {**RL_COMMON, "query": "Polo Ralph Lauren Gorham Down Vest", "must": ["GORHAM", "VEST"], "sty": "RL-GORHAM-VEST",
      "exclude": RL_SKIP, "kr_name": "고햄 다운 베스트"},
 ]
+# 룰루레몬 (남성): 정품 보증이 없어 랄프로렌처럼 평판 좋은 판매자만. 바지는 허리 인치(W32), 나머지는 S/M/L.
+# 국내 정가가 다른 파생 모델(골프 트라우저 198,000 등)·반바지·여성용은 제외. sty 는 src/data/brands/lululemon.ts 모델 키.
+LULU_COMMON = {"brand": "LULULEMON", "category_ids": "1059", "seller_min": (99.0, 100), "min_usd": 20}
+LULU_SKIP = ["SHORTS", "SHORT 7", "SHORT 9", "GOLF", "WOMENS", "BELT", "LOT", "BUNDLE"]
+LULU_TARGETS = [
+    {**LULU_COMMON, "query": "lululemon ABC slim fit pant men", "must": ["ABC", "SLIM"], "sty": "LULU-ABC-SLIM", "size_kind": "waist",
+     "exclude": LULU_SKIP + ["JOGGER", "CLASSIC", "RELAXED", "PULL-ON", "PULL ON"], "kr_name": "ABC 슬림 핏 팬츠"},
+    {**LULU_COMMON, "query": "lululemon ABC classic fit pant men", "must": ["ABC", "CLASSIC"], "sty": "LULU-ABC-CLASSIC", "size_kind": "waist",
+     "exclude": LULU_SKIP + ["JOGGER", "SLIM", "PULL-ON", "PULL ON"], "kr_name": "ABC 클래식 핏 팬츠"},
+    {**LULU_COMMON, "query": "lululemon ABC jogger men", "must": ["ABC", "JOGGER"], "sty": "LULU-ABC-JOGGER",
+     "exclude": LULU_SKIP, "kr_name": "ABC 조거"},
+    {**LULU_COMMON, "query": "lululemon metal vent tech short sleeve men", "must": ["METAL VENT"], "sty": "LULU-MVT-SS",
+     "match_any": ["SHORT SLEEVE", "SHORT-SLEEVE", "S/S", " SS", "TEE"],
+     "exclude": LULU_SKIP + ["LONG SLEEVE", "LONG-SLEEVE", "POLO", "TANK", "SLEEVELESS", "HALF ZIP", "1/2 ZIP", "HOODIE", "RELAXED"],
+     "kr_name": "메탈 벤트 테크 숏슬리브 셔츠"},
+    {**LULU_COMMON, "query": "lululemon Wunder Puff jacket men", "must": ["WUNDER PUFF", "MEN"], "sty": "LULU-WUNDER-PUFF", "max_usd": 500,
+     "exclude": LULU_SKIP + ["VEST", "CROP", "CROPPED", "OVERSIZED", "LONG"], "kr_name": "원더 퍼프 재킷"},
+]
 # 남성 사이즈표를 쓰므로 여성·아동 품번/표기 제외 (공통 is_excluded_title 외 신발 전용)
 SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|992|993|2002|1906|9060)\w*|"
                           r"G[CK]?(?:990|992|2002|1906|9060)\w*|P[CV]?(?:990|992|2002|1906|9060)\w*)\b")
@@ -224,7 +242,7 @@ def item_to_row(item, target):
         "local_shipping": shipping,
         "price_krw_direct": landed_cost_krw("US", price, shipping,
                                            kind="shoe" if target.get("size_kind") == "shoe" else "apparel"),
-        "size": extract_shoe_size(title) if target.get("size_kind") == "shoe" else extract_size(title),
+        "size": {"shoe": extract_shoe_size, "waist": extract_waist}.get(target.get("size_kind"), extract_size)(title),
         "color": None,
         "image_url": (item.get("image") or {}).get("imageUrl"),
         "affiliate_url": build_affiliate_url("ebay", raw_url, item.get("itemAffiliateWebUrl")),
@@ -254,7 +272,7 @@ def collect():
                "X-EBAY-C-ENDUSERCTX": ",".join(ctx)}
 
     rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0, "배송비 미확인": 0, "판매자 평판 미달": 0}
-    for t in TARGETS + NB_TARGETS + SAL_TARGETS + RL_TARGETS:
+    for t in TARGETS + NB_TARGETS + SAL_TARGETS + RL_TARGETS + LULU_TARGETS:
         flt = (f"buyingOptions:{{FIXED_PRICE}},price:[{t.get('min_usd', 40)}..{t.get('max_usd', 400)}],"
                "priceCurrency:USD,itemLocationCountry:US")
         if t.get("ag"):

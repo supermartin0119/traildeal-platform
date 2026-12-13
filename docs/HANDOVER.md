@@ -89,3 +89,11 @@
 - backend/seller_check.py: eBay Feedback API(GET /commerce/feedback/v1/feedback, 앱 토큰 scope commerce.feedback.readonly, 하루 5,000회)로 판매자가 받은 최근 피드백 200개를 읽어 가품 언급(fake/counterfeit/replica/not authentic, "not fake" 같은 부정 제외)이 있으면 그 판매자 매물 전부 제외. 긍정 평가 댓글은 counterfeit/replica/inauthentic만 인정 (오탐: "가품인 줄 알았는데 정품").
 - 대상: 정품 보증이 없는 eBay 개인 판매자 매물(파타고니아·랄프로렌). 시험: 판매자 446명 중 16명, 매물 43건 제외.
 - 캐시 테이블 seller_checks(schema.sql 맨 아래, 7일마다 재검사). 테이블이 없으면 매번 조회(실행당 약 450회 × 하루 6회 ≈ 2,700회).
+
+## 룰루레몬 추가 (2026-12-13)
+- 브랜드 탐색(eBay 신품 중간값 → 실구매가 vs 국내가): 룰루레몬 ABC 팬츠 약 30% 저렴(중고 60%), 버켄스탁 보스턴 38%, 리바이스 501·닥터마틴 1460은 국내 공식 정가 미확인, 필슨은 중고만 메리트. 온·아식스(카야노14·젤1130)·칼하트 WIP는 국내가 더 쌈. 사용자 결정: 룰루레몬만 추가.
+- /lululemon (frontend/src/data/brands/lululemon.ts, backend LULU_TARGETS). 모델 5개(lululemon.co.kr 2026-12-13 할인 전 정가): ABC 슬림 핏 팬츠 184,000 · ABC 클래식 핏 팬츠 184,000 · ABC 조거 184,000 · 메탈 벤트 테크 숏슬리브 93,000 · 멘즈 원더 퍼프 재킷 464,000. 골프 트라우저(198,000)·반바지·풀온 팬츠 제외.
+- 정품 보증 없음 → 랄프로렌과 같은 `seller_min`(99%/100건) + 가품 후기 판매자 제외.
+- 바지 사이즈: 수집기 `size_kind: "waist"` → common.extract_waist 가 "W32" 저장 (32x32, W32, 32W, Size 32, 인심 표기 뒤 숫자 하나). 화면은 "허리 32인치 (83.8cm)", 사이즈 가이드에 공식 바지 사이즈표(BrandConfig.waistChart). 상의 국내 표기는 룰루레몬만 XL=115·XXL=120 (BrandConfig.sizeKrLabels).
+- 공통 extract_size: LG/LRG → L, MED → M 추가.
+- 수집 결과(2026-12-13): 룰루레몬 약 128건, 화면 118건(국내가보다 싼 것)·추천 41건. 메탈 벤트 새 제품은 국내가와 비슷해 중고 위주.

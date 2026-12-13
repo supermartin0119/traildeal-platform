@@ -122,13 +122,22 @@ export default function BrandHome({ slug }: { slug: string }) {
   const mySize = isShoe
     ? mmToUsMen(userSpec.shoeMm ?? 0)
     : sizeForChest(brand.sizeChart, userSpec.bodyChest);
-  /** 매물 사이즈 표시: 의류 "M (100)", 신발 "US 10 (280)" */
+  const krLabel = brand.sizeKrLabels ?? SIZE_KR_LABEL;
+  /** 바지 허리 "W32" → "허리 32인치 (83.8cm)" */
+  const waistText = (size: string) => {
+    const us = Number(size.slice(1));
+    const cm = brand.waistChart?.find((w) => w.us === us)?.cm;
+    return `허리 ${us}인치${cm ? ` (${cm}cm)` : ""}`;
+  };
+  /** 매물 사이즈 표시: 의류 "M (100)", 바지 "허리 32인치 (83.8cm)", 신발 "US 10 (280)" */
   const sizeText = (size: string) =>
     size === "N/A"
       ? "사이즈 확인 필요"
       : isShoe
         ? shoeSizeLabel(size)
-        : `${size}${SIZE_KR_LABEL[size] ? ` (${SIZE_KR_LABEL[size]})` : ""}`;
+        : /^W\d{2}$/.test(size)
+          ? waistText(size)
+          : `${size}${krLabel[size] ? ` (${krLabel[size]})` : ""}`;
 
   const [proxyModalDeal, setProxyModalDeal] = useState<
     (DealItem & { calc: LandedCostResult }) | null
@@ -344,9 +353,11 @@ export default function BrandHome({ slug }: { slug: string }) {
                           ? "사이즈 미표기"
                           : isShoe
                             ? shoeSizeLabel(s)
-                            : SIZE_KR_LABEL[s]
-                              ? `${s} (${SIZE_KR_LABEL[s]})`
-                              : s}
+                            : /^W\d{2}$/.test(s)
+                              ? waistText(s)
+                              : krLabel[s]
+                                ? `${s} (${krLabel[s]})`
+                                : s}
                       </option>
                     ))}
                   </select>
@@ -876,6 +887,30 @@ export default function BrandHome({ slug }: { slug: string }) {
                   <p className="text-xs text-stone-400 mt-2">
                     {brand.sizeChartFootnote}
                   </p>
+                )}
+                {brand.waistChart && (
+                  <>
+                    <h3 className="font-semibold mt-8">공식 남성 바지 사이즈표</h3>
+                    <p className="text-sm text-stone-500 mt-1">
+                      허리 인치별 몸 허리둘레(cm)입니다.
+                    </p>
+                    <table className="w-full text-sm mt-4">
+                      <thead>
+                        <tr className="text-left text-xs text-stone-500 border-b border-stone-200">
+                          <th className="py-2 font-normal">허리 (인치)</th>
+                          <th className="py-2 font-normal">허리둘레 (cm)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {brand.waistChart.map((w) => (
+                          <tr key={w.us} className="border-b border-stone-100">
+                            <td className="py-2 pl-1">W{w.us}</td>
+                            <td className="py-2">{w.cm}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
                 )}
               </div>
             </section>
