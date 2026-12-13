@@ -898,7 +898,7 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             </section>
 
-            <section id="authenticity" className="max-w-3xl scroll-mt-20">
+            <section id="authenticity" className="max-w-3xl scroll-mt-32">
               <h2 className="font-semibold">정품 확인 · 해외 매물 살 때 확인할 것</h2>
               <div className="mt-4 space-y-3 text-sm text-stone-700 bg-amber-50 border border-amber-200 rounded-md px-4 py-4 leading-relaxed">
                 {brand.authenticityNotes.map((n) => (

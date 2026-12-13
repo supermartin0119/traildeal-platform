@@ -5,6 +5,7 @@ export const PATAGONIA: BrandConfig = {
   slug: "patagonia",
   name: "Patagonia",
   nameKr: "파타고니아",
+  tabCaption: "의류 · 새 제품·중고",
   companyName: "Patagonia, Inc.",
   officialStoreKr: "파타고니아 코리아 공식몰",
   priceCheckedAt: "2026-12-11",

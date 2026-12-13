@@ -15,6 +15,8 @@ export interface BrandConfig {
   name: string;
   /** 한글 브랜드명 (화면·제목) */
   nameKr: string;
+  /** 헤더 브랜드 탭의 한 줄 설명 (다루는 매물 종류) */
+  tabCaption: string;
   /** 하단 '공식 제휴 아님' 문구에 쓰는 회사명 */
   companyName: string;
   /** 정가·사이즈표 출처 (예: 파타고니아 코리아 공식몰) */

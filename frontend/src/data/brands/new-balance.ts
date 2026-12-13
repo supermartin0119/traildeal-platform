@@ -11,6 +11,7 @@ export const NEW_BALANCE: BrandConfig = {
   slug: "new-balance",
   name: "New Balance",
   nameKr: "뉴발란스",
+  tabCaption: "운동화 · 정품 보증 새 제품",
   companyName: "New Balance Athletics, Inc.",
   officialStoreKr: "뉴발란스 코리아 공식몰",
   priceCheckedAt: "2026-12-12",

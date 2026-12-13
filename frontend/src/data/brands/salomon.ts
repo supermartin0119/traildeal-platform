@@ -12,6 +12,7 @@ export const SALOMON: BrandConfig = {
   slug: "salomon",
   name: "Salomon",
   nameKr: "살로몬",
+  tabCaption: "운동화 · 정품 보증 새 제품",
   companyName: "Salomon SAS",
   officialStoreKr: "살로몬 코리아 공식몰",
   priceCheckedAt: "2026-12-12",
