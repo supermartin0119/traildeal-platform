@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { BRANDS } from "@/data/brands";
 import type { Fx } from "@/hooks/useFx";
@@ -14,6 +17,15 @@ interface Props {
  * 첫 화면(/)은 브랜드 목록 없이 파타고니아로 보내고, 다른 브랜드는 이 탭으로 이동한다 (2026-12-13 사용자 결정).
  */
 export default function SiteHeader({ activeBrand, activeCalculator, fx }: Props) {
+  // 휴대폰에서 탭이 가로 스크롤로 넘칠 때, 지금 보고 있는 브랜드 탭이 화면 밖에 있으면 가운데로 옮긴다
+  const tabsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const ul = tabsRef.current;
+    const cur = ul?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!ul || !cur || ul.scrollWidth <= ul.clientWidth) return;
+    ul.scrollLeft = cur.offsetLeft - (ul.clientWidth - cur.offsetWidth) / 2;
+  }, [activeBrand]);
+
   return (
     <header className="border-b border-stone-200 bg-white/95 backdrop-blur sticky top-0 z-30">
       <div className="max-w-6xl mx-auto px-4 h-12 flex items-center gap-3">
@@ -39,7 +51,10 @@ export default function SiteHeader({ activeBrand, activeCalculator, fx }: Props)
         </div>
       </div>
       <nav aria-label="브랜드" className="max-w-6xl mx-auto px-4 pb-2.5">
-        <ul className="flex gap-2 overflow-x-auto -mx-1 px-1 py-0.5">
+        <ul
+          ref={tabsRef}
+          className="relative flex gap-2 overflow-x-auto -mx-1 px-1 py-0.5"
+        >
           {BRANDS.map((b) => {
             const active = b.slug === activeBrand;
             return (
