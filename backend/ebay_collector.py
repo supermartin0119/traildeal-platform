@@ -14,7 +14,7 @@ import requests
 
 from affiliate import _env, build_affiliate_url
 from common import (
-    SupabaseError, delete_stale_deals, extract_shoe_size, extract_size, is_excluded_title, landed_cost_krw,
+    SupabaseError, delete_stale_deals, has_deal_columns, extract_shoe_size, extract_size, is_excluded_title, landed_cost_krw,
     upsert_deals,
 )
 
@@ -71,12 +71,50 @@ TARGETS = [
      "exclude": ["VEST", "CREW", "1/4", "QUARTER", "PULLOVER", "TECHFACE", "TRUCKER"],
      "sty_family": ["40256"],
      "kr_name": "R1 에어 풀집 후디"},
+    # 2026-12-13 추가 (국내 정가·품번·핏 patagonia.co.kr 확인)
+    {"query": "Patagonia Jackson Glacier Jacket", "must": ["JACKSON", "GLACIER"], "sty": "27921",
+     "exclude": ["PARKA", "VEST"],
+     "sty_family": ["27920", "27921"],
+     "kr_name": "잭슨 글래이셔 재킷"},
+    {"query": "Patagonia Classic Retro-X Vest", "must": ["RETRO", "VEST"], "sty": "23049",
+     "exclude": ["RETRO PILE", "PILE VEST", "DOWN", "BETTER SWEATER"],
+     "sty_family": ["23048", "23049"],
+     "kr_name": "클래식 레트로-X 베스트"},
+    {"query": "Patagonia Better Sweater Vest", "must": ["BETTER SWEATER", "VEST"], "sty": "25882",
+     "exclude": ["DOWN", "REVERSIBLE", "SHEARLING"],
+     "sty_family": ["25882"],
+     "kr_name": "베터 스웨터 베스트"},
+    {"query": "Patagonia Houdini Jacket", "must": ["HOUDINI"], "sty": "24142",
+     "exclude": ["STASH", "PULLOVER", "AIR", "VEST", "PANTS", "PANT", "1/2"],
+     "sty_family": ["24141", "24142"],
+     "kr_name": "후디니 재킷"},
+    {"query": "Patagonia Isthmus Jacket", "must": ["ISTHMUS"], "sty": "26992",
+     "exclude": ["DECK", "PARKA", "LINED", "UTILITY", "COAT", "VEST", "PANTS", "SHIRT", "ANORAK", "TRENCH"],
+     "sty_family": ["26992"],
+     "kr_name": "이스머스 재킷"},
+    {"query": "Patagonia R2 TechFace Jacket", "must": ["R2", "TECHFACE"], "sty": "83627",
+     "exclude": ["VEST", "PULLOVER", "HOODY", "HOODIE", "HOOD", "PANTS"],
+     "sty_family": ["83627"],
+     "kr_name": "R2 테크페이스 재킷"},
+    {"query": "Patagonia Micro Puff Hoody", "must": ["MICRO PUFF", "HOOD"], "sty": "84031",
+     "exclude": ["VEST", "STORM", "STRETCH", "PULLOVER"],
+     "sty_family": ["84030", "84031"],
+     "kr_name": "마이크로 퍼프 후디"},
+    {"query": "Patagonia Retro Pile Vest", "must": ["RETRO", "PILE", "VEST"], "sty": "22822",
+     "exclude": ["RETRO-X", "RETRO X"],
+     "sty_family": ["22822", "22821"],
+     "kr_name": "레트로 파일 베스트"},
+    {"query": "Patagonia Down Sweater Hoody", "must": ["DOWN SWEATER", "HOOD"], "sty": "84702",
+     "exclude": ["VEST", "PULLOVER", "LIGHTWEIGHT", "CARDIGAN"],
+     "sty_family": ["84701", "84702"],
+     "kr_name": "다운 스웨터 후디"},
 ]
 
 # 뉴발란스: eBay 정품 보증(Authenticity Guarantee) 매물만. 운동화는 감정소 검수를 거쳐 배송된다.
 # sty: 프런트 src/data/brands/new-balance.ts 모델 키와 같아야 한다 (모델 단위, 색상 품번 아님)
 # match_any: 제목에 하나는 있어야 함 / exclude: 하나라도 있으면 제외 (다른 세대·파생 모델)
 # 남성(M...)·남녀공용(U..., 미국 남성 사이즈) 품번만. 여성(W...)·아동(GS/PS 등)은 제외
+SELLER_COLUMNS = ("seller_feedback_pct", "seller_feedback_score")
 NB_PLATFORM = "eBay 정품감정 (US)"
 NB_COMMON = {"brand": "NEW BALANCE", "category_ids": "15709", "ag": True, "size_kind": "shoe",
              "platform": NB_PLATFORM, "min_usd": 50, "max_usd": 400}
@@ -85,6 +123,8 @@ NB_TARGETS = [
      "exclude": ["990V5", "990V4", "990V3", "990V7", "990 V7", "U990BK7"], "kr_name": "990v6 Made in USA"},
     {**NB_COMMON, "query": "New Balance 993", "match_any": ["993"], "match_re": r"(?<![\d.])[MUW]?R?993(?![\d])", "sty": "NB993",
      "exclude": ["990", "992", "991", "9935"], "kr_name": "993 Made in USA"},
+    {**NB_COMMON, "query": "New Balance 992", "match_any": ["992"], "match_re": r"(?<![\d.])[MU]?992(?![\d])", "sty": "NB992",
+     "exclude": ["990", "993", "991", "9920"], "kr_name": "992 Made in USA"},
     {**NB_COMMON, "query": "New Balance 1906R", "match_any": ["1906R", "1906 R"], "sty": "NB1906R",
      "exclude": ["1906D", "1906L", "1906U", "LOAFER", "UTILITY"], "kr_name": "1906R"},
     {**NB_COMMON, "query": "New Balance 2002R", "match_any": ["2002R", "2002 R"], "sty": "NB2002R",
@@ -107,8 +147,8 @@ SAL_TARGETS = [
      "exclude": SAL_GTX + ["V8", "V7", "MID", "CSWP", "J"], "kr_name": "XA 프로 3D V9"},
 ]
 # 남성 사이즈표를 쓰므로 여성·아동 품번/표기 제외 (공통 is_excluded_title 외 신발 전용)
-SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|993|2002|1906|9060)\w*|"
-                          r"G[CK]?(?:990|2002|1906|9060)\w*|P[CV]?(?:990|2002|1906|9060)\w*)\b")
+SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|992|993|2002|1906|9060)\w*|"
+                          r"G[CK]?(?:990|992|2002|1906|9060)\w*|P[CV]?(?:990|992|2002|1906|9060)\w*)\b")
 
 
 def get_token():
@@ -167,7 +207,17 @@ def item_to_row(item, target):
         "image_url": (item.get("image") or {}).get("imageUrl"),
         "affiliate_url": build_affiliate_url("ebay", raw_url, item.get("itemAffiliateWebUrl")),
         "updated_at": datetime.now(timezone.utc).isoformat(),
+        # 판매자 평판 ("추천" 표시용). DB에 컬럼이 없으면 main()에서 빼고 보낸다
+        "seller_feedback_pct": _num((item.get("seller") or {}).get("feedbackPercentage")),
+        "seller_feedback_score": _num((item.get("seller") or {}).get("feedbackScore"), int),
     }
+
+
+def _num(v, cast=float):
+    try:
+        return cast(float(v)) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
 
 
 def collect():
@@ -246,6 +296,9 @@ def main():
             print(f"  {r['sty_code']} {r['condition']:4} {r['size']:4} ${r['price_foreign']:.2f} "
                   f"→ {r['price_krw_direct']:,}원  {r['title'][:60]}")
         return
+    if not has_deal_columns(SELLER_COLUMNS):
+        print("  (deals 에 판매자 평판 컬럼이 없어 빼고 저장 — backend/schema.sql 2026-12-13 ALTER 실행 필요)")
+        rows = [{k: v for k, v in r.items() if k not in SELLER_COLUMNS} for r in rows]
     try:
         n = upsert_deals(rows)
         print(f"Supabase 저장 완료: {n}건")

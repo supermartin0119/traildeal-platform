@@ -55,6 +55,13 @@ def _check(res, what):
     return res
 
 
+def has_deal_columns(cols):
+    """deals 테이블에 해당 컬럼이 있는지 (없으면 PostgREST 400)"""
+    res = requests.get(f"{SUPABASE_URL}/rest/v1/deals", params={"select": ",".join(cols), "limit": 1},
+                       headers=_sb_headers(), timeout=15)
+    return res.status_code == 200
+
+
 def upsert_deals(rows):
     """external_id 기준 upsert. 반환: 보낸 건수"""
     if not rows:
@@ -168,7 +175,7 @@ def extract_size(title: str) -> str:
 
 
 # 남성 모델 기준 사이즈표를 쓰므로 여성·아동용은 수집하지 않는다
-EXCLUDE_TITLE = re.compile(r"\b(WOMEN|WOMEN'?S|WMNS|WOMANS?|LADIES|GIRLS?|BOYS?|KIDS?|YOUTH|TODDLER|BABY|INFANT)\b")
+EXCLUDE_TITLE = re.compile(r"\b(WOMEN|WOMEN'?S|W'S|WMNS|WOMANS?|LADIES|GIRLS?|BOYS?|KIDS?|YOUTH|TODDLER|BABY|INFANT)\b")
 
 
 def is_excluded_title(title: str) -> bool:

@@ -18,6 +18,9 @@
   url: string;
   imageUrl: string | null;
   tag?: string;
+  /** eBay 판매자 긍정 평가 % / 평가 수 (없으면 미표시) */
+  sellerFeedbackPct?: number;
+  sellerFeedbackScore?: number;
 }
 
 export const INITIAL_DEALS: DealItem[] = [

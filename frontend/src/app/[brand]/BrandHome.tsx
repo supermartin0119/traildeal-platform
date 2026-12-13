@@ -16,6 +16,7 @@ import ProxyOrderModal from "@/components/ProxyOrderModal";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useFx } from "@/hooks/useFx";
+import { isRecommended, isTrustedSeller, formatCount, REC_CRITERIA_TEXT } from "@/utils/recommend";
 
 const PRICE_SLIDER_MAX = 1000000;
 // 준비 안 된 기능은 끈다. 구매대행: Vercel 환경변수 NEXT_PUBLIC_PROXY_ORDERS_ENABLED=1 이면 켜짐 (API도 같은 값으로 막힘)
@@ -148,6 +149,13 @@ export default function BrandHome({ slug }: { slug: string }) {
           modelInfo,
           // 신발은 발볼 표기("10 2E")를 빼고 비교
           isSizeMatch: Boolean(recSize && deal.size.split(" ")[0] === recSize),
+          isRec: isRecommended({
+            condition: deal.condition,
+            totalKrw: calc.totalKrw,
+            domesticPrice: modelInfo?.domesticPrice,
+            sellerFeedbackPct: deal.sellerFeedbackPct,
+            sellerFeedbackScore: deal.sellerFeedbackScore,
+          }),
         };
       })
       .filter(
@@ -162,6 +170,7 @@ export default function BrandHome({ slug }: { slug: string }) {
       NEW: worthDeals.filter((d) => d.condition === "NEW").length,
       USED: worthDeals.filter((d) => d.condition === "USED").length,
       DUTY_FREE: worthDeals.filter((d) => d.calc.isDutyFree).length,
+      REC: worthDeals.filter((d) => d.isRec).length,
     }),
     [worthDeals],
   );
@@ -171,6 +180,7 @@ export default function BrandHome({ slug }: { slug: string }) {
       if (categoryTab === "NEW" && item.condition !== "NEW") return false;
       if (categoryTab === "USED" && item.condition !== "USED") return false;
       if (categoryTab === "DUTY_FREE" && !item.calc.isDutyFree) return false;
+      if (categoryTab === "REC" && !item.isRec) return false;
       if (
         sizeFilter !== "ALL" &&
         item.size !== sizeFilter &&
@@ -286,6 +296,7 @@ export default function BrandHome({ slug }: { slug: string }) {
             <section className="mb-6">
               <div className="flex gap-6 border-b border-stone-200 text-sm overflow-x-auto">
                 {[
+                  ...(counts.REC > 0 ? [{ id: "REC", label: "★ 추천" }] : []),
                   { id: "ALL", label: "전체" },
                   { id: "NEW", label: "새 제품" },
                   { id: "USED", label: "중고" },
@@ -525,6 +536,16 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             )}
 
+            {counts.REC > 0 && (
+              <p className="text-xs text-stone-500 mb-4">
+                <span className="inline-block bg-amber-400 text-stone-900 font-semibold rounded px-1.5 py-0.5 mr-1.5">
+                  ★ 추천
+                </span>
+                {REC_CRITERIA_TEXT}입니다. 판매자 평판이 좋아도 정품을 보증하지는
+                않으니 구매 전 확인 팁을 함께 보세요.
+              </p>
+            )}
+
             {/* 매물 카드 */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
               {filteredDeals.map((item) => (
@@ -533,8 +554,16 @@ export default function BrandHome({ slug }: { slug: string }) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block"
+                    className="block relative"
                   >
+                    {item.isRec && (
+                      <span
+                        title={REC_CRITERIA_TEXT}
+                        className="absolute top-2 left-2 z-10 bg-amber-400 text-stone-900 text-xs font-bold rounded px-1.5 py-0.5 shadow-sm"
+                      >
+                        ★ 추천
+                      </span>
+                    )}
                     <DealProductImage
                       key={item.imageUrl || item.styCode}
                       deal={item}
@@ -590,6 +619,20 @@ export default function BrandHome({ slug }: { slug: string }) {
                         </button>
                       )
                     )}
+
+                    {item.sellerFeedbackPct !== undefined &&
+                      item.sellerFeedbackScore !== undefined && (
+                        <div
+                          className={`mt-1 text-[11px] ${
+                            isTrustedSeller(item.sellerFeedbackPct, item.sellerFeedbackScore)
+                              ? "text-stone-700"
+                              : "text-stone-400"
+                          }`}
+                        >
+                          판매자 긍정 평가 {item.sellerFeedbackPct}% · 평가{" "}
+                          {formatCount(item.sellerFeedbackScore)}건
+                        </div>
+                      )}
 
                     <div className="mt-3">
                       <div className="text-lg font-bold">

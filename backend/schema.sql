@@ -30,3 +30,8 @@ CREATE POLICY "Allow public read access" ON public.deals
 -- (이 프로젝트는 새 테이블을 Data API에 자동 공개하지 않음 → 없으면 42501 permission denied, 2026-12-11 확인)
 GRANT SELECT ON public.deals TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.deals TO service_role;  -- 백엔드 수집기(sb_secret)
+
+-- 2026-12-13: eBay 판매자 평판 ("추천" 표시용). Supabase SQL Editor 에서 실행
+ALTER TABLE public.deals
+  ADD COLUMN IF NOT EXISTS seller_feedback_pct NUMERIC(5, 1),
+  ADD COLUMN IF NOT EXISTS seller_feedback_score INTEGER;

@@ -22,6 +22,9 @@ export interface DealRow {
   affiliate_url: string;
   created_at: string;
   updated_at: string | null;
+  /** eBay 판매자 평판 (2026-12-13 추가 컬럼, 없을 수 있음) */
+  seller_feedback_pct?: number | string | null;
+  seller_feedback_score?: number | null;
 }
 
 export type DealsSource = "db" | "mock";
@@ -32,7 +35,7 @@ export interface DealsResult {
   error?: string;
 }
 
-const MAX_ROWS = 600;
+const MAX_ROWS = 1000;
 /** eBay API 약관: 표시하는 매물 정보는 eBay보다 6시간 이상 오래되면 안 됨 */
 export const MAX_AGE_HOURS = 6;
 
@@ -78,6 +81,8 @@ export function mapRowToDeal(row: DealRow): DealItem {
     color: row.color ?? "",
     postedAt: `${formatRelativeKo(row.updated_at || row.created_at)} 확인`,
     url: row.affiliate_url,
+    sellerFeedbackPct: toNumber(row.seller_feedback_pct),
+    sellerFeedbackScore: toNumber(row.seller_feedback_score),
     // eBay 썸네일(s-l225)은 카드에서 흐려 보여 500px 버전을 쓴다
     imageUrl: row.image_url
       ? row.image_url.replace(/\/s-l\d+\./, "/s-l500.")

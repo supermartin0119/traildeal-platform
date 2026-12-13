@@ -25,7 +25,7 @@ export const NEW_BALANCE: BrandConfig = {
     },
   ],
   codeLabel: "모델",
-  searchPlaceholder: "990, 993, 2002R, 9060",
+  searchPlaceholder: "990, 992, 993, 2002R, 9060",
   sizeChart: [],
   sizeChartColumns: {},
   sizeChartFootnote:
@@ -61,6 +61,14 @@ export const NEW_BALANCE: BrandConfig = {
       domesticPrice: 289000,
       currentSty: "MR993GL · MR993NV · U993",
       officialUrl: `${NB_SEARCH}993`,
+      defaultImage: "",
+    },
+    NB992: {
+      name: "992 Made in USA",
+      fitType: "남녀공용(U) · 미국 남성 사이즈",
+      domesticPrice: 309000,
+      currentSty: "U992GY · U992NY · U992BK",
+      officialUrl: `${NB_SEARCH}992`,
       defaultImage: "",
     },
     NB2002R: {
