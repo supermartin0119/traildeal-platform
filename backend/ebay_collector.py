@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import requests
 
 from affiliate import _env, build_affiliate_url
+from seller_check import feedback_token, flagged_sellers
 from common import (
     SupabaseError, delete_stale_deals, has_deal_columns, extract_shoe_size, extract_size, is_excluded_title, landed_cost_krw,
     upsert_deals,
@@ -231,6 +232,7 @@ def item_to_row(item, target):
         # 판매자 평판 ("추천" 표시용). DB에 컬럼이 없으면 main()에서 빼고 보낸다
         "seller_feedback_pct": _num((item.get("seller") or {}).get("feedbackPercentage")),
         "seller_feedback_score": _num((item.get("seller") or {}).get("feedbackScore"), int),
+        "_seller": (item.get("seller") or {}).get("username"),  # 저장 안 함 (가품 후기 검사용)
     }
 
 
@@ -308,6 +310,19 @@ def collect():
     return list(rows.values())
 
 
+def drop_fake_review_sellers(rows, save=True):
+    """정품 보증이 없는 매물(eBay 개인 판매자)은 가품 후기가 있는 판매자 매물을 뺀다"""
+    check = [r for r in rows if r["platform"] != NB_PLATFORM and r.get("_seller")]
+    token = feedback_token(EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, TOKEN_URL)
+    if not token:
+        print("  판매자 후기 검사 건너뜀: Feedback API 토큰 발급 실패")
+        return rows
+    bad = flagged_sellers(sorted({r["_seller"] for r in check}), token, save=save)
+    kept = [r for r in rows if not (r["platform"] != NB_PLATFORM and r.get("_seller") in bad)]
+    print(f"  가품 후기 판매자 매물 제외: {len(rows) - len(kept)}건")
+    return kept
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -316,6 +331,7 @@ def main():
     print(f"[{datetime.now():%Y-%m-%d %H:%M}] eBay 수집 시작")
     run_started = datetime.now(timezone.utc).isoformat()
     rows = collect()
+    rows = drop_fake_review_sellers(rows, save=not args.dry_run)
     unknown = sum(1 for r in rows if r["size"] == "N/A")
     print(f"총 {len(rows)}건 (사이즈 미확인 {unknown}건)")
     if args.dry_run:
@@ -326,6 +342,7 @@ def main():
     if not has_deal_columns(SELLER_COLUMNS):
         print("  (deals 에 판매자 평판 컬럼이 없어 빼고 저장 — backend/schema.sql 2026-12-13 ALTER 실행 필요)")
         rows = [{k: v for k, v in r.items() if k not in SELLER_COLUMNS} for r in rows]
+    rows = [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]
     try:
         n = upsert_deals(rows)
         print(f"Supabase 저장 완료: {n}건")

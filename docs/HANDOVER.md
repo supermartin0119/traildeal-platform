@@ -84,3 +84,8 @@
 - 가품이 많아 수집기는 판매자 긍정 평가 99% 이상·평가 100건 이상만 (`seller_min`). 빅앤톨(2XB·XLT 등)·롱슬리브 폴로·울/캐시미어·고햄 하이브리드/글로시/코트 제외.
 - 사이즈표: 공식몰 상품 페이지 '사이즈 표'의 남성 신체 치수(범위 위쪽 값). KR 표기 S=95·M=100…
 - 시험 수집: 7개 모델 합계 약 140건, 전부 국내 정가보다 쌈, 추천 기준 통과 약 90건.
+
+## 가품 후기 판매자 제외 (2026-12-13)
+- backend/seller_check.py: eBay Feedback API(GET /commerce/feedback/v1/feedback, 앱 토큰 scope commerce.feedback.readonly, 하루 5,000회)로 판매자가 받은 최근 피드백 200개를 읽어 가품 언급(fake/counterfeit/replica/not authentic, "not fake" 같은 부정 제외)이 있으면 그 판매자 매물 전부 제외. 긍정 평가 댓글은 counterfeit/replica/inauthentic만 인정 (오탐: "가품인 줄 알았는데 정품").
+- 대상: 정품 보증이 없는 eBay 개인 판매자 매물(파타고니아·랄프로렌). 시험: 판매자 446명 중 16명, 매물 43건 제외.
+- 캐시 테이블 seller_checks(schema.sql 맨 아래, 7일마다 재검사). 테이블이 없으면 매번 조회(실행당 약 450회 × 하루 6회 ≈ 2,700회).

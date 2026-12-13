@@ -35,3 +35,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.deals TO service_role;  -- 백엔
 ALTER TABLE public.deals
   ADD COLUMN IF NOT EXISTS seller_feedback_pct NUMERIC(5, 1),
   ADD COLUMN IF NOT EXISTS seller_feedback_score INTEGER;
+
+-- 2026-12-13: 가품 후기 판매자 검사 캐시 (수집기 전용, anon 접근 없음)
+CREATE TABLE IF NOT EXISTS public.seller_checks (
+  seller TEXT PRIMARY KEY,
+  flagged BOOLEAN NOT NULL,
+  hits INTEGER DEFAULT 0,
+  sample TEXT,
+  checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.seller_checks ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.seller_checks TO service_role;
