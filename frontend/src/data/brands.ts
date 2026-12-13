@@ -2,6 +2,7 @@ import type { ModelInfo, SizeChartRow } from "@/data/models";
 import { PATAGONIA } from "@/data/brands/patagonia";
 import { NEW_BALANCE } from "@/data/brands/new-balance";
 import { SALOMON } from "@/data/brands/salomon";
+import { RALPH_LAUREN } from "@/data/brands/ralph-lauren";
 
 /**
  * 브랜드 하나 = 페이지 하나 (/<slug>).
@@ -27,6 +28,8 @@ export interface BrandConfig {
   sizing?: "apparel" | "shoe";
   /** 매물 목록 위 안내 (정품 보증 여부). 없으면 eBay 개인 판매자 경고 */
   dealSourceNote?: "ebay-private" | "ebay-ag";
+  /** 매물 목록 위 안내에 덧붙이는 한 줄 (판매자 기준 등) */
+  dealNoteExtra?: string;
   /** 제휴가 아닌 일반 링크로 안내하는 공식 판매처 (가격 자동 수집 안 함) */
   officialStores?: { name: string; url: string; note: string }[];
   /** 품번 표기 (파타고니아 STY 등) */
@@ -46,7 +49,7 @@ export interface BrandConfig {
   models: Record<string, ModelInfo>;
 }
 
-export const BRANDS: BrandConfig[] = [PATAGONIA, NEW_BALANCE, SALOMON];
+export const BRANDS: BrandConfig[] = [PATAGONIA, RALPH_LAUREN, NEW_BALANCE, SALOMON];
 
 export function getBrand(slug: string): BrandConfig | undefined {
   return BRANDS.find((b) => b.slug === slug);

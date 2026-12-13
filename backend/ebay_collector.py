@@ -146,6 +146,27 @@ SAL_TARGETS = [
     {**SAL_COMMON, "query": "Salomon XA Pro 3D V9", "match_any": ["V9"], "must": ["XA", "PRO"], "sty": "SAL-XAPRO3DV9",
      "exclude": SAL_GTX + ["V8", "V7", "MID", "CSWP", "J"], "kr_name": "XA 프로 3D V9"},
 ]
+# 폴로 랄프로렌: 가품이 많아 평판 좋은 판매자만 (seller_min). 일반 eBay 매물(정품 보증 없음), 남성 의류 카테고리.
+# sty 는 src/data/brands/ralph-lauren.ts 모델 키. 국내 정가가 기본형 기준이라 빅앤톨·파생 모델은 제외
+RL_COMMON = {"brand": "RALPH LAUREN", "category_ids": "1059", "seller_min": (99.0, 100), "min_usd": 20}
+RL_SKIP = ["BIG", "TALL", "B&T", "1XB", "2XB", "3XB", "4XB", "5XB", "XLT", "LT", "2XLT", "3XLT", "4XLT", "BOYS", "LONG SLEEVE", "LONG-SLEEVE", "L/S", "WOOL", "CASHMERE", "RRL", "PURPLE LABEL"]
+RL_TARGETS = [
+    {**RL_COMMON, "query": "Polo Ralph Lauren Custom Slim Fit Mesh Polo", "must": ["CUSTOM", "MESH"], "sty": "RL-MESH-CSF",
+     "exclude": RL_SKIP + ["CLASSIC", "STRETCH", "PIMA", "DOG"], "kr_name": "커스텀 슬림핏 메시 폴로 셔츠"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Classic Fit Mesh Polo", "must": ["CLASSIC", "MESH"], "sty": "RL-MESH-CF",
+     "exclude": RL_SKIP + ["CUSTOM", "SLIM", "STRETCH", "PIMA", "DOG"], "kr_name": "클래식핏 메시 폴로 셔츠"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Classic Fit Oxford Shirt", "must": ["CLASSIC", "OXFORD"], "sty": "RL-OXFORD-CF",
+     "exclude": [w for w in RL_SKIP if w not in ("LONG SLEEVE", "LONG-SLEEVE", "L/S")] + ["SLIM", "CUSTOM", "SHORT SLEEVE", "SHORT-SLEEVE", "S/S", "BIG SHIRT"],
+     "kr_name": "클래식핏 옥스포드 셔츠"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Cable Knit Cotton Sweater", "must": ["CABLE", "COTTON", "SWEATER"], "sty": "RL-CABLE",
+     "exclude": RL_SKIP + ["VEST", "QUARTER", "1/4", "ZIP", "CARDIGAN", "HOOD", "POLO-COLLAR", "POLO SWEATER", "SHORT SLEEVE", "SHORT-SLEEVE"], "kr_name": "케이블 니트 코튼 스웨터"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Cable Knit Quarter Zip Sweater", "must": ["CABLE"], "match_any": ["QUARTER", "1/4"],
+     "sty": "RL-CABLE-QZ", "exclude": RL_SKIP + ["VEST", "FLEECE"], "kr_name": "케이블 니트 쿼터 지퍼 스웨터"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Gorham Down Jacket", "must": ["GORHAM"], "sty": "RL-GORHAM", "max_usd": 600,
+     "exclude": RL_SKIP + ["VEST", "COAT", "PARKA", "HYBRID", "GLOSS", "GLOSSED"], "kr_name": "고햄 다운 재킷"},
+    {**RL_COMMON, "query": "Polo Ralph Lauren Gorham Down Vest", "must": ["GORHAM", "VEST"], "sty": "RL-GORHAM-VEST",
+     "exclude": RL_SKIP, "kr_name": "고햄 다운 베스트"},
+]
 # 남성 사이즈표를 쓰므로 여성·아동 품번/표기 제외 (공통 is_excluded_title 외 신발 전용)
 SHOE_EXCLUDE = re.compile(r"\b(GS|PS|TD|GRADE SCHOOL|BIG KIDS?|LITTLE KIDS?|PRESCHOOL|W(?:990|992|993|2002|1906|9060)\w*|"
                           r"G[CK]?(?:990|992|2002|1906|9060)\w*|P[CV]?(?:990|992|2002|1906|9060)\w*)\b")
@@ -230,8 +251,8 @@ def collect():
     headers = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
                "X-EBAY-C-ENDUSERCTX": ",".join(ctx)}
 
-    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0, "배송비 미확인": 0}
-    for t in TARGETS + NB_TARGETS + SAL_TARGETS:
+    rows, skipped = {}, {"제목 불일치": 0, "여성/아동": 0, "다른 제품": 0, "다른 STY": 0, "정품보증 아님": 0, "배송비 미확인": 0, "판매자 평판 미달": 0}
+    for t in TARGETS + NB_TARGETS + SAL_TARGETS + RL_TARGETS:
         flt = (f"buyingOptions:{{FIXED_PRICE}},price:[{t.get('min_usd', 40)}..{t.get('max_usd', 400)}],"
                "priceCurrency:USD,itemLocationCountry:US")
         if t.get("ag"):
@@ -264,12 +285,18 @@ def collect():
                 skipped["다른 제품"] += 1
                 continue
             # "84585FA14" 같은 품번+시즌 표기도 품번으로 본다
-            other_sty = [] if t.get("size_kind") == "shoe" else [
+            other_sty = [] if "sty_family" not in t else [
                 n for n in re.findall(r"\b(\d{5})(?:[A-Z]{2,4}\d{0,2})?\b", title_u)
                 if n not in t.get("sty_family", [t["sty"]])]
             if other_sty:
                 skipped["다른 STY"] += 1
                 continue
+            if t.get("seller_min"):
+                sel = item.get("seller") or {}
+                pct, score = _num(sel.get("feedbackPercentage")), _num(sel.get("feedbackScore"), int)
+                if pct is None or score is None or pct < t["seller_min"][0] or score < t["seller_min"][1]:
+                    skipped["판매자 평판 미달"] += 1
+                    continue
             if shipping_usd(item) is None:
                 skipped["배송비 미확인"] += 1  # 배대지로 못 보내는 매물(픽업 전용 등)일 수 있다
                 continue

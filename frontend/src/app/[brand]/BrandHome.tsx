@@ -469,6 +469,7 @@ export default function BrandHome({ slug }: { slug: string }) {
               <div className="mb-6 text-sm bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-stone-700 leading-relaxed">
                 모든 매물은 <strong>eBay 개인 판매자</strong> 상품입니다.{" "}
                 {brand.nameKr} 공인 판매처가 아니며 정품을 보증하지 않습니다.
+                {brand.dealNoteExtra ? ` ${brand.dealNoteExtra}` : ""}
                 배송대행지를 거치면 eBay 환불 보장에서 제외될 수 있으니{" "}
                 <button
                   onClick={goAuthGuide}
