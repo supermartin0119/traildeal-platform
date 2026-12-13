@@ -68,3 +68,5 @@ For each product we show the total cost in Korean won, including shipping, dutie
 END. ships directly to Korea and carries many of the brands we cover. Your product feed would let us list END. products with accurate, up-to-date prices and stock, and send readers straight to END. product pages.
 
 We are a new site growing through organic search in Korea. We do not run coupon or cashback pages, and we do not bid on END. brand terms.
+- **END. 가격 조사 (2026-12-13, 한국 스토어 en-kr 화면 수동 확인)**: 한국 배송 FedEx, $200 미만 $29.99·이상 무료, **DDU(관부가세 수령 시 별도)**. 한국 표시가는 USD이며 미국 정가보다 높음(베터 스웨터 $185, 레트로-X $299, XT-6 $185). 관부가세 포함 실구매가가 국내 정가보다 22~55% 비쌈(다운 스웨터만 -4%). 세일 상품(예: XT-위스퍼 $111 → 국내보다 18% 쌈)만 메리트.
+- 바버: 국내 공식몰 없음(국내 정가 기준 비교 불가). END. 클래식 비데일 $395 → 약 66만 원, KREAM 거래가 35~41만 원.
