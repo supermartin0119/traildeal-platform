@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { sizeForChest, mmToUsMen, shoeSizeLabel, usMenToMm } from "@/data/models";
 import { getBrand } from "@/data/brands";
-import { INITIAL_DEALS, DealItem } from "@/data/mockDeals";
+import type { DealItem } from "@/data/mockDeals";
 import { fetchDeals, DealsSource } from "@/data/deals";
 import {
   calculateLandedCost,
@@ -59,10 +59,8 @@ export default function BrandHome({ slug }: { slug: string }) {
   const fx = useFx();
   const exchangeRate = fx.rate;
 
-  // DB 매물. 첫 화면이 비지 않도록 샘플로 시작하고, DB에 1건 이상 있으면 교체
-  const [deals, setDeals] = useState<DealItem[]>(() =>
-    INITIAL_DEALS.filter((d) => d.styCode in brand.models),
-  );
+  // DB 매물. 불러오는 동안은 빈 목록 + "불러오는 중" (예시 매물을 먼저 보여 주면 가짜 상품이 잠깐 보인다)
+  const [deals, setDeals] = useState<DealItem[]>([]);
   const [dealsSource, setDealsSource] = useState<DealsSource>("mock");
   const [dealsLoading, setDealsLoading] = useState(true);
 
@@ -77,7 +75,8 @@ export default function BrandHome({ slug }: { slug: string }) {
             "[TrailDeal] deals 조회 실패, 샘플 데이터 사용:",
             res.error,
           );
-        setDeals(res.deals);
+        // 실시간 매물을 못 받으면 예시 매물 대신 안내만 보여 준다
+        setDeals(res.source === "db" ? res.deals : []);
         setDealsSource(res.source);
       } catch (e) {
         if (!cancelled)
@@ -287,7 +286,7 @@ export default function BrandHome({ slug }: { slug: string }) {
           <>
             <section className="mb-8">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                {brand.nameKr}, 해외에서 사면 얼마일까
+                {brand.nameKr} 해외직구 최종가 비교
               </h1>
               <p className="text-stone-500 mt-2 text-sm sm:text-base">
                 관부가세와 배송비까지 더한 최종 가격으로, 국내 정가보다 싼
@@ -454,8 +453,8 @@ export default function BrandHome({ slug }: { slug: string }) {
 
             {!dealsLoading && dealsSource === "mock" && (
               <div className="mb-6 text-sm bg-stone-50 border border-stone-200 rounded-md px-4 py-3 text-stone-600">
-                실시간 매물을 불러오지 못해 <strong>예시 매물</strong>을 보여
-                드리고 있습니다. 실제 판매 중인 상품이 아닙니다.
+                지금은 최근 6시간 안에 확인된 매물이 없거나 매물을 불러오지
+                못했습니다. 잠시 후 다시 확인해 주세요.
               </div>
             )}
 
@@ -542,7 +541,13 @@ export default function BrandHome({ slug }: { slug: string }) {
               </div>
             )}
 
-            {filteredDeals.length === 0 && (
+            {dealsLoading && deals.length === 0 && (
+              <div className="text-center text-sm text-stone-500 border border-dashed border-stone-300 rounded-md py-16">
+                매물을 불러오는 중입니다…
+              </div>
+            )}
+
+            {!dealsLoading && dealsSource === "db" && filteredDeals.length === 0 && (
               <div className="text-center text-sm text-stone-500 border border-dashed border-stone-300 rounded-md py-16">
                 조건에 맞는 매물이 없습니다. 필터를 넓혀 보세요.
               </div>
