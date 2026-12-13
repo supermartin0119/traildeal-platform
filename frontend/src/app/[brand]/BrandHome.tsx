@@ -31,6 +31,12 @@ const SIZE_KR_LABEL: Record<string, string> = {
   XXL: "115",
 };
 
+const FIT_LABEL: Record<string, string> = {
+  Slim: "슬림 핏",
+  Regular: "레귤러 핏",
+  Relaxed: "릴랙스 핏",
+};
+
 type View = "DEALS" | "SIZE";
 const NAV: { id: View; label: string }[] = [
   { id: "DEALS", label: "매물 보기" },
@@ -250,6 +256,68 @@ export default function BrandHome({ slug }: { slug: string }) {
     setView("DEALS");
     window.scrollTo({ top: 0 });
   };
+
+  // 모델별 품번·핏·국내 정가 (매물 탭 아래와 사이즈 가이드에서 같이 쓴다).
+  // 브랜드 설정값이라 서버에서 그린 첫 HTML에도 들어간다 (검색엔진이 매물 없이도 읽을 수 있는 내용)
+  const modelRows = (
+    <>
+    {Object.entries(brand.models).map(([sty, info]) => {
+      const cur = info.currentSty || sty;
+      const count = worthDeals.filter(
+        (d) => d.styCode === sty,
+      ).length;
+      return (
+        <div
+          key={sty}
+          className="grid grid-cols-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr_auto] items-center gap-x-4 gap-y-1 py-4 border-b border-stone-200 text-sm"
+        >
+          <div className="col-span-2 sm:col-span-1 font-semibold">
+            {info.name}
+          </div>
+          <div className="text-stone-600">
+            {brand.codeLabel} {cur}
+            {cur !== sty && !isShoe && (
+              <span className="block text-xs text-stone-400">
+                이전 세대 {sty}
+              </span>
+            )}
+          </div>
+          <div className="text-stone-600">
+            {isShoe
+              ? info.fitType
+              : (FIT_LABEL[info.officialFit ?? ""] ?? "핏 표기 없음")}
+          </div>
+          <div className="text-stone-600">
+            {won(info.domesticPrice)}
+          </div>
+          <div className="col-span-2 sm:col-span-1 flex gap-3 text-sm">
+            <button
+              onClick={() => goDeals({ search: sty, size: "ALL" })}
+              disabled={count === 0}
+              className="underline underline-offset-4 disabled:no-underline disabled:text-stone-400"
+            >
+              {dealsLoading
+                ? "매물 확인 중"
+                : count > 0
+                  ? `매물 ${count}건`
+                  : "매물 없음"}
+            </button>
+            {info.officialUrl && (
+              <a
+                href={info.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-stone-500 hover:text-stone-900"
+              >
+                공식몰 ↗
+              </a>
+            )}
+          </div>
+        </div>
+      );
+    })}
+    </>
+  );
 
   const inputCls =
     "w-full h-10 border border-stone-300 rounded-md px-3 text-sm bg-white focus:outline-none focus:border-stone-900";
@@ -712,6 +780,17 @@ export default function BrandHome({ slug }: { slug: string }) {
                 </article>
               ))}
             </div>
+
+            <section className="mt-16">
+              <h2 className="font-semibold">
+                {brand.nameKr} 모델별 국내 정가
+              </h2>
+              <p className="text-sm text-stone-500 mt-1">
+                {brand.officialStoreKr} 정가({brand.priceCheckedAt} 확인)와
+                비교해 더 싼 해외 매물만 위에 보여 드립니다.
+              </p>
+              <div className="mt-4 border-t border-stone-200">{modelRows}</div>
+            </section>
           </>
         )}
 
@@ -926,59 +1005,7 @@ export default function BrandHome({ slug }: { slug: string }) {
                 {isShoe ? "모델별 품번 · 국내 정가" : "모델별 품번 · 핏 · 국내 정가"}
               </h2>
               <div className="mt-4 border-t border-stone-200">
-                {Object.entries(brand.models).map(([sty, info]) => {
-                  const cur = info.currentSty || sty;
-                  const count = worthDeals.filter(
-                    (d) => d.styCode === sty,
-                  ).length;
-                  return (
-                    <div
-                      key={sty}
-                      className="grid grid-cols-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr_auto] items-center gap-x-4 gap-y-1 py-4 border-b border-stone-200 text-sm"
-                    >
-                      <div className="col-span-2 sm:col-span-1 font-semibold">
-                        {info.name}
-                      </div>
-                      <div className="text-stone-600">
-                        {brand.codeLabel} {cur}
-                        {cur !== sty && !isShoe && (
-                          <span className="block text-xs text-stone-400">
-                            이전 세대 {sty}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-stone-600">
-                        {isShoe
-                          ? info.fitType
-                          : info.officialFit === "Slim"
-                            ? "슬림 핏"
-                            : "레귤러 핏"}
-                      </div>
-                      <div className="text-stone-600">
-                        {won(info.domesticPrice)}
-                      </div>
-                      <div className="col-span-2 sm:col-span-1 flex gap-3 text-sm">
-                        <button
-                          onClick={() => goDeals({ search: sty, size: "ALL" })}
-                          disabled={count === 0}
-                          className="underline underline-offset-4 disabled:no-underline disabled:text-stone-400"
-                        >
-                          {count > 0 ? `매물 ${count}건` : "매물 없음"}
-                        </button>
-                        {info.officialUrl && (
-                          <a
-                            href={info.officialUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-stone-500 hover:text-stone-900"
-                          >
-                            공식몰 ↗
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                {modelRows}
               </div>
             </section>
 
